@@ -8,6 +8,10 @@ Arcade Vault: a platform to play games online and compete for the highest score.
 
 Currently the app is just the Create Next App scaffold (`app/layout.tsx`, `app/page.tsx`). The UI design to implement lives in `resources/templates/` as a static prototype (`Arcade Vault.html` plus JSX files: `nav`, `auth`, `biblioteca`, `detalle`, `reproductor`, `salon`, `data`, `app`, and `styles.css`). Treat it as the visual/functional reference (library, game detail, player, leaderboard, auth screens), not as code to import.
 
+
+## Skills
+Utiliza /frontend-design siempre para los diseños de UI (plugin oficial `frontend-design@claude-plugins-official`, habilitado en `.claude/settings.json`).
+
 ## Commands
 
 ```bash
