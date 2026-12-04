@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useSession } from "@/components/SessionProvider";
 
-type Section = "inicio" | "biblioteca" | "salon" | "acceso";
+type Section = "inicio" | "biblioteca" | "salon" | "acerca" | "acceso";
 
 function sectionOf(pathname: string): Section | null {
   if (pathname === "/") return "inicio";
@@ -13,6 +13,7 @@ function sectionOf(pathname: string): Section | null {
     return "biblioteca";
   }
   if (pathname === "/salon") return "salon";
+  if (pathname === "/acerca") return "acerca";
   if (pathname === "/acceso") return "acceso";
   return null;
 }
@@ -61,6 +62,9 @@ function NavBar({ active }: { active: Section | null }) {
           <Link href="/salon" {...linkProps("salon")}>
             Salón de la Fama
           </Link>
+          <Link href="/acerca" {...linkProps("acerca")}>
+            Acerca de
+          </Link>
         </div>
         <div className="spacer" />
         <div className="coin-counter">
@@ -103,6 +107,9 @@ function NavBar({ active }: { active: Section | null }) {
         </Link>
         <Link href="/salon" {...linkProps("salon")}>
           Salón de la Fama
+        </Link>
+        <Link href="/acerca" {...linkProps("acerca")}>
+          Acerca de
         </Link>
         <Link href="/acceso" {...linkProps("acceso")}>
           {user ? "Cuenta" : "Iniciar Sesión"}
