@@ -11,7 +11,7 @@ export default function NotFound() {
         <p className="mt-6 mb-8 text-ink-dim">
           Esta partida no existe en el vault. Elige otro juego en la biblioteca.
         </p>
-        <Link href="/" className="btn lg pulse">
+        <Link href="/biblioteca" className="btn lg pulse">
           VOLVER AL VAULT
         </Link>
       </section>

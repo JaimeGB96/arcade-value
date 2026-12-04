@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useSession } from "@/components/SessionProvider";
 
-type Section = "biblioteca" | "salon" | "acceso";
+type Section = "inicio" | "biblioteca" | "salon" | "acceso";
 
 function sectionOf(pathname: string): Section | null {
-  if (pathname === "/" || pathname.startsWith("/juegos/")) return "biblioteca";
+  if (pathname === "/") return "inicio";
+  if (pathname === "/biblioteca" || pathname.startsWith("/juegos/")) {
+    return "biblioteca";
+  }
   if (pathname === "/salon") return "salon";
   if (pathname === "/acceso") return "acceso";
   return null;
@@ -49,7 +52,10 @@ function NavBar({ active }: { active: Section | null }) {
           </div>
         </Link>
         <div className="links">
-          <Link href="/" {...linkProps("biblioteca")}>
+          <Link href="/" {...linkProps("inicio")}>
+            Inicio
+          </Link>
+          <Link href="/biblioteca" {...linkProps("biblioteca")}>
             Biblioteca
           </Link>
           <Link href="/salon" {...linkProps("salon")}>
@@ -89,7 +95,10 @@ function NavBar({ active }: { active: Section | null }) {
       {/* inert: el panel cerrado queda fuera de pantalla y no debe recibir foco */}
       <aside className={`av-mobile-panel${open ? " open" : ""}`} inert={!open}>
         <div className="pixel neon-cyan mb-4 text-[11px]">MENÚ</div>
-        <Link href="/" {...linkProps("biblioteca")}>
+        <Link href="/" {...linkProps("inicio")}>
+          Inicio
+        </Link>
+        <Link href="/biblioteca" {...linkProps("biblioteca")}>
           Biblioteca
         </Link>
         <Link href="/salon" {...linkProps("salon")}>
