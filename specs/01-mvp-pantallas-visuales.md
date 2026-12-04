@@ -1,6 +1,6 @@
 # SPEC 01 — MVP visual de Arcade Vault
 
-> **Estado:** Aprobado
+> **Estado:** Implementando
 > **Depende de:** —
 > **Fecha:** 2026-12-03
 > **Objetivo:** Implementar en Next.js todas las pantallas de `references/templates/` con datos de ejemplo e interacción en memoria, sin persistencia ni backend.

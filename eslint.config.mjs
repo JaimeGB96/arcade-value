@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Static design prototype, kept as reference only.
+    "references/**",
   ]),
 ]);
 
