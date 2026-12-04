@@ -26,7 +26,7 @@ export function AuthForm() {
   // Sesión falsa: no se valida ni se envía nada.
   const enter = (user: User | null) => {
     signIn(user);
-    router.push("/");
+    router.push("/biblioteca");
   };
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
