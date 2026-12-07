@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GAMES, seededScores } from "@/lib/data";
+import { EmptyScores } from "@/components/EmptyScores";
+import { getGame, getGames } from "@/lib/db/games";
+import { getLeaderboard } from "@/lib/db/scores";
 
-export function generateStaticParams() {
-  return GAMES.map(({ id }) => ({ id }));
+export async function generateStaticParams() {
+  return (await getGames()).map(({ id }) => ({ id }));
 }
 
 // La página espera a params sin Suspense: así notFound() responde con la 404 sin
@@ -14,10 +16,10 @@ export default async function GameDetailPage({
   params,
 }: PageProps<"/juegos/[id]">) {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const game = await getGame(id);
   if (!game) notFound();
 
-  const scores = seededScores(id.length * 17 + 3, 10);
+  const scores = await getLeaderboard(id, 10);
 
   return (
     <div className="av-detail fade-in">
@@ -39,7 +41,7 @@ export default async function GameDetailPage({
           <div className="stat-strip">
             <div>
               <div className="l">Partidas</div>
-              <div className="v">{game.plays}</div>
+              <div className="v">{game.plays.toLocaleString("es-ES")}</div>
             </div>
             <div>
               <div className="l">Mejor global</div>
@@ -68,9 +70,10 @@ export default async function GameDetailPage({
       <aside>
         <div className="leaderboard">
           <h3>MEJORES PUNTUACIONES</h3>
+          {scores.length === 0 && <EmptyScores className="p-6" />}
           {scores.map((row, i) => (
             <div
-              key={row.name}
+              key={row.rank}
               className={`lb-row${i < 3 ? ` top${i + 1}` : ""}`}
             >
               <div className="rk">#{String(row.rank).padStart(2, "0")}</div>

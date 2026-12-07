@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { GameCard } from "@/components/GameCard";
-import { CATS, GAMES } from "@/lib/data";
+import { CATS, type Game } from "@/lib/data";
 
-export function Library() {
+export function Library({ games }: { games: Game[] }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("TODOS");
 
-  const filtered = GAMES.filter(
+  const filtered = games.filter(
     (g) =>
       (cat === "TODOS" || g.cat === cat) &&
       g.title.toLowerCase().includes(query.toLowerCase()),

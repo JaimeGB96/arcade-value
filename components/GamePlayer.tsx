@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import {
   AsteroidsGame,
   type AsteroidsGameHandle,
@@ -10,28 +11,63 @@ import { useSession } from "@/components/SessionProvider";
 import type { Game } from "@/lib/data";
 import type { AsteroidsStats, Phase } from "@/lib/games/asteroids/engine";
 
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
 // En las partidas simuladas las vidas no bajan; en el juego real las manda el motor.
 const START: AsteroidsStats = { score: 0, lives: 3, level: 1 };
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
   const real = game.id === "asteroides";
+  // Solo los juegos con `playable` guardan la puntuación en la base de datos
+  const persist = game.playable;
   const gameRef = useRef<AsteroidsGameHandle>(null);
   const [progress, setProgress] = useState(START);
   const [paused, setPaused] = useState(false);
   // El juego real arranca en la pantalla de inicio; los simulados juegan desde el principio
   const [phase, setPhase] = useState<Phase>(real ? "ready" : "playing");
   const [over, setOver] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState<SaveStatus>("idle");
+  // Bloquea el doble clic antes de que React pinte "saving"
+  const savingRef = useRef(false);
+  // Cambia en cada partida: una respuesta tardía no marca la partida siguiente
+  const roundRef = useRef(0);
   // null = sin editar: sigue al usuario de la sesión
   const [alias, setAlias] = useState<string | null>(null);
   const name = alias ?? user?.name ?? "INVITADO";
 
   const resetRound = () => {
+    roundRef.current += 1;
+    savingRef.current = false;
     setProgress(START);
     setPaused(false);
     setOver(false);
-    setSaved(false);
+    setStatus("idle");
+  };
+
+  const handleSave = async () => {
+    if (!persist) {
+      // Guardado simulado: no se persiste nada
+      setStatus("saved");
+      return;
+    }
+    const alias = name.trim();
+    if (!alias || savingRef.current) return;
+
+    savingRef.current = true;
+    const round = roundRef.current;
+    setStatus("saving");
+    let ok = false;
+    try {
+      ok = (
+        await saveScore({ gameId: game.id, name: alias, score: progress.score })
+      ).ok;
+    } catch {
+      // Sin red o error del servidor
+    }
+    if (round !== roundRef.current) return; // la partida ya terminó o se reinició
+    savingRef.current = false;
+    setStatus(ok ? "saved" : "error");
   };
 
   const restart = () => {
@@ -91,10 +127,12 @@ export function GamePlayer({ game }: { game: Game }) {
   // para que la siguiente visita empiece de cero.
   useLayoutEffect(
     () => () => {
+      roundRef.current += 1;
+      savingRef.current = false;
       setProgress(START);
       setPaused(false);
       setOver(false);
-      setSaved(false);
+      setStatus("idle");
       setAlias(null);
       setPhase(real ? "ready" : "playing");
     },
@@ -230,7 +268,7 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="final">
               {progress.score.toLocaleString("es-ES")}
             </div>
-            {saved ? (
+            {status === "saved" ? (
               <div className="toast-saved" role="status">
                 ▸ PUNTUACIÓN GUARDADA_
               </div>
@@ -246,14 +284,22 @@ export function GamePlayer({ game }: { game: Game }) {
                   placeholder="TUS INICIALES"
                   aria-label="Tus iniciales"
                 />
-                {/* Guardado simulado: no se persiste nada */}
                 <button
                   type="button"
                   className="btn yellow"
-                  onClick={() => setSaved(true)}
+                  disabled={status === "saving" || (persist && !name.trim())}
+                  onClick={handleSave}
                 >
-                  GUARDAR PUNTUACIÓN
+                  {status === "saving" ? "GUARDANDO…" : "GUARDAR PUNTUACIÓN"}
                 </button>
+              </div>
+            )}
+            {status === "error" && (
+              <div
+                className="pixel mt-3 text-[11px] text-[#ff5f56]"
+                role="alert"
+              >
+                NO SE PUDO GUARDAR. REINTÉNTALO.
               </div>
             )}
             <div className="actions">
