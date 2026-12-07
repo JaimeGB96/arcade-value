@@ -23,6 +23,17 @@ export type ScoreRow = {
 
 export const GAMES: Game[] = [
   {
+    id: "asteroides",
+    title: "ASTEROIDES",
+    short: "Destruye la lluvia de rocas con tu nave.",
+    long: "Gira, propulsa y dispara en un espacio sin bordes. Los asteroides grandes se parten en medianos y los medianos en pequeños. Atrapa el núcleo 3x para disparar en abanico.",
+    cat: "SHOOTER",
+    cover: "cover-asteroides",
+    color: "magenta",
+    best: 32500,
+    plays: "0.8K",
+  },
+  {
     id: "bloque-buster",
     title: "BLOQUE BUSTER",
     short: "Rebota la pelota y destruye muros de neón.",
@@ -121,9 +132,24 @@ export const CATS: ("TODOS" | Category)[] = [
 ];
 
 const PLAYERS = [
-  "PX_KAI", "NEONFOX", "Z3R0COOL", "M00NRYU", "VAULT_07", "GLITCHA",
-  "ATARI_KID", "CYBER_LU", "MAGENTA88", "SCANLINE", "BIT_LORD", "ARKADYA",
-  "DROID_X", "RGB_QUEEN", "PIXEL_DAD", "RETROVIRA", "VECTORX", "JOY_STK",
+  "PX_KAI",
+  "NEONFOX",
+  "Z3R0COOL",
+  "M00NRYU",
+  "VAULT_07",
+  "GLITCHA",
+  "ATARI_KID",
+  "CYBER_LU",
+  "MAGENTA88",
+  "SCANLINE",
+  "BIT_LORD",
+  "ARKADYA",
+  "DROID_X",
+  "RGB_QUEEN",
+  "PIXEL_DAD",
+  "RETROVIRA",
+  "VECTORX",
+  "JOY_STK",
 ];
 
 // Determinista: la misma semilla produce las mismas filas en servidor y cliente.

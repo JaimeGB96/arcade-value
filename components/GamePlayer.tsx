@@ -1,41 +1,91 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  AsteroidsGame,
+  type AsteroidsGameHandle,
+} from "@/components/games/AsteroidsGame";
 import { useSession } from "@/components/SessionProvider";
 import type { Game } from "@/lib/data";
+import type { AsteroidsStats, Phase } from "@/lib/games/asteroids/engine";
 
-const LIVES = 3; // la partida es simulada: las vidas no bajan
-const START = { score: 0, level: 1 };
+// En las partidas simuladas las vidas no bajan; en el juego real las manda el motor.
+const START: AsteroidsStats = { score: 0, lives: 3, level: 1 };
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
+  const real = game.id === "asteroides";
+  const gameRef = useRef<AsteroidsGameHandle>(null);
   const [progress, setProgress] = useState(START);
   const [paused, setPaused] = useState(false);
+  // El juego real arranca en la pantalla de inicio; los simulados juegan desde el principio
+  const [phase, setPhase] = useState<Phase>(real ? "ready" : "playing");
   const [over, setOver] = useState(false);
   const [saved, setSaved] = useState(false);
   // null = sin editar: sigue al usuario de la sesión
   const [alias, setAlias] = useState<string | null>(null);
   const name = alias ?? user?.name ?? "INVITADO";
 
-  const restart = () => {
+  const resetRound = () => {
     setProgress(START);
     setPaused(false);
     setOver(false);
     setSaved(false);
   };
 
+  const restart = () => {
+    // En el juego real el motor avisa con onPhase("playing") y ahí se reinicia todo
+    if (real) gameRef.current?.start();
+    else resetRound();
+  };
+
+  // El modal y el HUD siguen siempre a la fase del motor
+  const handlePhase = (next: Phase) => {
+    setPhase(next);
+    if (next === "gameover") {
+      setPaused(false);
+      setOver(true);
+    } else {
+      resetRound();
+    }
+  };
+
+  // Pausa automática al cambiar de pestaña durante la partida
   useEffect(() => {
-    if (over || paused) return;
+    if (!real || phase !== "playing") return;
+    const onVisibility = () => {
+      if (document.hidden) setPaused(true);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [real, phase]);
+
+  // La pausa la decide React y el motor la recibe
+  useEffect(() => {
+    if (real) gameRef.current?.setPaused(paused);
+  }, [real, paused]);
+
+  // Quita el foco para que Espacio no vuelva a activar el botón pulsado
+  const blurOnClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (real) e.currentTarget.blur();
+  };
+
+  useEffect(() => {
+    if (real || over || paused) return;
     const timer = setInterval(() => {
       const points = Math.floor(10 + Math.random() * 90);
-      setProgress(({ score, level }) => {
+      setProgress(({ score, level, lives }) => {
         const next = score + points;
-        return { score: next, level: next % 2500 < 100 ? level + 1 : level };
+        return {
+          score: next,
+          level: next % 2500 < 100 ? level + 1 : level,
+          lives,
+        };
       });
     }, 220);
     return () => clearInterval(timer);
-  }, [over, paused]);
+  }, [real, over, paused]);
 
   // Next conserva la página oculta al navegar: al salir se descarta la partida
   // para que la siguiente visita empiece de cero.
@@ -46,9 +96,13 @@ export function GamePlayer({ game }: { game: Game }) {
       setOver(false);
       setSaved(false);
       setAlias(null);
+      setPhase(real ? "ready" : "playing");
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `real` no cambia durante la vida del componente
     [],
   );
+
+  const idle = real && phase === "ready"; // sin partida: nada que pausar ni terminar
 
   return (
     <div className="av-player fade-in">
@@ -64,7 +118,7 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(LIVES).trim()}</div>
+            <div className="v">{"♥ ".repeat(progress.lives).trim()}</div>
           </div>
           <div className="hud-stat level">
             <div className="l">Nivel</div>
@@ -75,14 +129,23 @@ export function GamePlayer({ game }: { game: Game }) {
           <button
             type="button"
             className="btn yellow"
-            onClick={() => setPaused((p) => !p)}
+            disabled={idle}
+            onClick={(e) => {
+              blurOnClick(e);
+              setPaused((p) => !p);
+            }}
           >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
           <button
             type="button"
             className="btn magenta"
-            onClick={() => setOver(true)}
+            disabled={idle}
+            onClick={(e) => {
+              blurOnClick(e);
+              if (real) gameRef.current?.end();
+              else setOver(true);
+            }}
           >
             FIN
           </button>
@@ -94,19 +157,54 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          <div className="game-arena" aria-hidden="true">
-            <div className="grid-floor" />
-            <div className="enemy e1" />
-            <div className="enemy e2" />
-            <div className="enemy e3" />
-            <div className="player-ship" />
-          </div>
+          {real ? (
+            <AsteroidsGame
+              ref={gameRef}
+              onStats={setProgress}
+              onPhase={handlePhase}
+              onPauseToggle={() => setPaused((p) => !p)}
+            />
+          ) : (
+            <div className="game-arena" aria-hidden="true">
+              <div className="grid-floor" />
+              <div className="enemy e1" />
+              <div className="enemy e2" />
+              <div className="enemy e3" />
+              <div className="player-ship" />
+            </div>
+          )}
+          {real && (
+            <div className="touch-notice" role="note">
+              NECESITAS UN TECLADO PARA JUGAR
+            </div>
+          )}
+          {idle && (
+            <div className="crt-content z-[5] bg-[rgba(0,0,0,0.6)]">
+              <div>
+                <div className="pixel neon-cyan text-[22px]">
+                  PULSA ESPACIO PARA JUGAR
+                </div>
+                <dl className="mono mx-auto mt-5 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px] tracking-[0.16em] text-ink-dim">
+                  <dt className="text-ink">← →</dt>
+                  <dd>GIRAR</dd>
+                  <dt className="text-ink">↑</dt>
+                  <dd>PROPULSAR</dd>
+                  <dt className="text-ink">ESPACIO</dt>
+                  <dd>DISPARAR</dd>
+                  <dt className="text-ink">P / ESC</dt>
+                  <dd>PAUSA</dd>
+                </dl>
+              </div>
+            </div>
+          )}
           {paused && (
             <div className="crt-content z-[5] bg-[rgba(0,0,0,0.6)]">
               <div>
                 <div className="pixel neon-yellow text-[22px]">EN PAUSA</div>
                 <div className="mono mt-2.5 text-[11px] tracking-[0.16em] text-ink-dim">
-                  PULSA REANUDAR PARA CONTINUAR
+                  {real
+                    ? "PULSA P O ESC PARA CONTINUAR"
+                    : "PULSA REANUDAR PARA CONTINUAR"}
                 </div>
               </div>
             </div>
@@ -139,7 +237,8 @@ export function GamePlayer({ game }: { game: Game }) {
             ) : (
               <div className="input-row">
                 <input
-                  autoFocus
+                  // En el juego real no toma el foco solo, para que Espacio reinicie
+                  autoFocus={!real}
                   value={name}
                   onChange={(e) =>
                     setAlias(e.target.value.toUpperCase().slice(0, 10))
