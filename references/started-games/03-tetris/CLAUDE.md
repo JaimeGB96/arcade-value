@@ -2,42 +2,23 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Running the game
+## Project
 
-No build step or dependencies. Open directly or serve with any static server:
+Vanilla JS Tetris (HTML5 Canvas). No build, no dependencies, no package.json, no tests, no linter. README and UI text are in Spanish.
 
-```bash
-open index.html                  # macOS direct open
-python3 -m http.server 8000      # then visit http://localhost:8000
-```
+## Running
+
+Open `index.html` directly, or serve statically (e.g. `python -m http.server 8000`) and visit `http://localhost:8000`.
 
 ## Architecture
 
-Three files, no framework, no bundler:
+Three files: `index.html` (DOM + two canvases), `style.css`, and `game.js` (all logic, one script, global state, loaded via plain `<script>`).
 
-- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the preview, sidebar HUD (`#score`, `#lines`, `#level`), and a shared overlay `#overlay` for both PAUSE and GAME OVER states.
-- **`style.css`** — Dark/retro arcade theme; uses CSS variables, flexbox, and `backdrop-filter` on overlays.
-- **`game.js`** — All game logic (~305 lines, `'use strict'`, no modules).
-
-### game.js internals
-
-| Concern | Key identifiers |
-|---|---|
-| Board state | `board` — `ROWS×COLS` matrix; `0` = empty, `1–7` = piece color index |
-| Piece representation | `{ type, shape, x, y }` where `shape` is a 2-D matrix |
-| Rotation | `rotateCW(shape)` — transpose + reverse; `tryRotate()` applies wall kicks `[0,±1,±2]` |
-| Collision | `collide(shape, ox, oy)` — checks bounds and board occupancy |
-| Game loop | `loop(ts)` via `requestAnimationFrame`; `dropAccum` tracks elapsed ms against `dropInterval` |
-| Line clear | `clearLines()` — iterates board bottom-up, splices full rows, prepends empty row |
-| Scoring | `LINE_SCORES = [0,100,300,500,800]` × `level`; hard drop +2/cell, soft drop +1/row |
-| Speed | `dropInterval = max(100, 1000 − (level−1) × 90)` ms; level = `floor(lines/10) + 1` |
-| Ghost piece | `ghostY()` — projects current piece down until collision; drawn at `globalAlpha = 0.2` |
-| State flags | `paused`, `gameOver`, `animId` (RAF handle) |
-
-### Game flow
-
-`init()` → `spawn()` → `requestAnimationFrame(loop)`. Each frame: accumulate dt → auto-drop or `lockPiece()` → `draw()`. `lockPiece()` = `merge()` + `clearLines()` + `spawn()`. If `spawn()` immediately collides → `endGame()`.
-
-## Tunable constants (top of game.js)
-
-`COLS` (10), `ROWS` (20), `BLOCK` (30 px), `COLORS` (array indexed 1–7), `LINE_SCORES`. If you change `COLS`/`ROWS`/`BLOCK`, update the canvas `width`/`height` attributes in `index.html` to match (`COLS×BLOCK` and `ROWS×BLOCK`).
+- `game.js` looks up DOM elements by id at load (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`). Renaming ids in `index.html` breaks the game.
+- Board canvas size is hard-coded in `index.html` (`300x600`) and must equal `COLS*BLOCK` x `ROWS*BLOCK` from `game.js` if those constants change.
+- State is module-level `let` variables, reset in `init()`. The loop (`loop`, via `requestAnimationFrame`) accumulates `dropAccum` against `dropInterval`; pause/game over use `cancelAnimationFrame(animId)` and pause resumes by resetting `lastTime` and calling `loop` again.
+- Piece lifecycle: `spawn()` promotes `next` to `current` and detects game over (spawn collision); `lockPiece()` = `merge()` -> `clearLines()` -> `spawn()`. Hard drop, soft drop and the gravity tick all route through `lockPiece()`.
+- Pieces are matrices whose cell values are color indices (1-7) into `COLORS`; the board stores those same indices (0 = empty). Rotation is `rotateCW` plus horizontal-only kicks (`[0,-1,1,-2,2]`) in `tryRotate`.
+- Power-up Rayo: piece type 8 (`[[8]]`, never from `randomPiece`). `clearLines()` sets `pendingPower` every `POWER_EVERY` lines (`nextPowerAt`); `spawn()` then makes `next` a Rayo. `lockPiece()` routes Rayo to `applyRayo()` (clears its row + column, scores `RAYO_CELL_SCORE * cells * level`, no LINES) instead of merge/clearLines.
+- Scoring/speed live in `clearLines()` (`LINE_SCORES * level`, level = startLevel + lines/10, `dropInterval = intervalForLevel(level)` = `max(100, 1000-(level-1)*90)`); drops add score in `softDrop`/`hardDrop`.
+- Pause menu (`P`/`Escape`): `togglePause()` shows the overlay with `data-mode="pause"` (game over uses `"gameover"`); buttons resume/restart/controls and a start-level stepper (`startLevel`, 1-10, applied by `init()` on the next game). Game keys are ignored while paused and for `RESUME_INPUT_LOCK` ms after resume/restart (`inputLockUntil`).
