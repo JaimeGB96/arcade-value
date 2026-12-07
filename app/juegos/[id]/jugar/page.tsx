@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { GamePlayer } from "@/components/GamePlayer";
-import { GAMES } from "@/lib/data";
+import { getGame, getGames } from "@/lib/db/games";
 
-export function generateStaticParams() {
-  return GAMES.map(({ id }) => ({ id }));
+export async function generateStaticParams() {
+  return (await getGames()).map(({ id }) => ({ id }));
 }
 
 // Igual que en el detalle: sin Suspense, para que notFound() muestre la 404 limpia.
@@ -13,7 +13,7 @@ export default async function PlayPage({
   params,
 }: PageProps<"/juegos/[id]/jugar">) {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const game = await getGame(id);
   if (!game) notFound();
 
   return <GamePlayer game={game} />;

@@ -3,17 +3,17 @@ import { FeatureIcon } from "@/components/home/FeatureIcon";
 import { FloatingSilhouettes } from "@/components/home/FloatingSilhouettes";
 import { MiniCard } from "@/components/home/MiniCard";
 import { Reveal } from "@/components/home/Reveal";
-import { GAMES } from "@/lib/data";
-import {
-  FAQS,
-  FEATURES,
-  PLAN_PERKS,
-  RECENT_SCORES,
-  STATS,
-  TOP_PLAYERS,
-} from "@/lib/home";
+import { getGames } from "@/lib/db/games";
+import { getRecentScores, getTopPlayers } from "@/lib/db/scores";
+import { FAQS, FEATURES, PLAN_PERKS, STATS } from "@/lib/home";
 
-export default function Home() {
+export default async function Home() {
+  const [games, recentScores, topPlayers] = await Promise.all([
+    getGames(),
+    getRecentScores(7),
+    getTopPlayers(5),
+  ]);
+
   return (
     <div className="home fade-in">
       <section className="home-hero">
@@ -78,7 +78,7 @@ export default function Home() {
             <div className="section-rule" />
           </div>
           <div className="mini-rail">
-            {GAMES.slice(0, 6).map((g) => (
+            {games.slice(0, 6).map((g) => (
               <MiniCard key={g.id} game={g} />
             ))}
           </div>
@@ -121,9 +121,9 @@ export default function Home() {
                 <div className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</div>
               </div>
               <div className="ticker">
-                {RECENT_SCORES.map((r, i) => (
+                {recentScores.map((r, i) => (
                   <div
-                    key={r.player}
+                    key={`${r.player}-${i}`}
                     className="tick-row"
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
@@ -146,7 +146,7 @@ export default function Home() {
                 </Link>
               </div>
               <div className="top-list">
-                {TOP_PLAYERS.map((p, i) => (
+                {topPlayers.map((p, i) => (
                   <div
                     key={p.player}
                     className={i < 3 ? `top-row top${i + 1}` : "top-row"}
