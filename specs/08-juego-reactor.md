@@ -1,6 +1,6 @@
 # SPEC 08 — Juego Reactor jugable
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 05, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-07
 > **Objetivo:** Añadir al catálogo REACTOR, un arcade original de paleta orbital y pelota contra anillos giratorios, jugable en el reproductor y con ranking real.
@@ -105,6 +105,7 @@ El panel derecho muestra el combo, el efecto activo y el aviso de sonido silenci
 
 - Un nivel se supera al destruir el núcleo, aunque queden placas.
 - Tras 1.5 segundos de animación empieza el siguiente, con la pelota pegada a la paleta.
+- Al cambiar de nivel desaparecen la cápsula en vuelo y los efectos, y el combo vuelve a cero.
 
 ### Reglas
 

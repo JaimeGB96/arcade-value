@@ -1003,6 +1003,96 @@
     box-shadow: 0 0 14px rgba(0, 245, 255, 0.45);
   }
 
+  /* El reactor visto desde arriba: núcleo, dos anillos de placas y la paleta */
+  .cover-reactor {
+    container-type: size; /* los anillos escalan con la portada */
+    background:
+      radial-gradient(circle closest-side, #fff 60%, transparent) 56.5% 89% / 5%
+        6.5% no-repeat,
+      radial-gradient(
+        circle closest-side,
+        #d6ffec 0 7%,
+        var(--green) 8% 14%,
+        rgba(0, 255, 136, 0.3) 18%,
+        transparent 24%,
+        transparent 83%,
+        rgba(0, 245, 255, 0.2) 83.5% 84.5%,
+        transparent 85%
+      ),
+      radial-gradient(circle at 50% 50%, #0b2419, #000 72%);
+  }
+  /* Anillo exterior y, en el borde, la paleta */
+  .cover-reactor::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    box-sizing: border-box;
+    height: 88cqh;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: -18deg;
+    border-radius: 50%;
+    border: 4cqh solid transparent;
+    border-bottom-color: var(--cyan);
+    background: repeating-conic-gradient(
+        from 4deg,
+        transparent 0 2deg,
+        var(--magenta) 2deg 30deg
+      )
+      padding-box;
+    mask:
+      conic-gradient(
+        #000 0 94deg,
+        transparent 94deg 124deg,
+        #000 124deg 304deg,
+        transparent 304deg 334deg,
+        #000 334deg
+      ),
+      radial-gradient(
+        circle closest-side,
+        transparent 0 55%,
+        #000 56% 70%,
+        transparent 71% 91.5%,
+        #000 91.5%
+      );
+    mask-composite: intersect;
+  }
+  /* Anillo interior, con una blindada y una explosiva */
+  .cover-reactor::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 42cqh;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: 12deg;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--magenta) 0 43deg,
+      transparent 43deg 45deg,
+      var(--yellow) 45deg 88deg,
+      transparent 88deg 90deg,
+      var(--magenta) 90deg 133deg,
+      transparent 133deg 180deg,
+      var(--magenta) 180deg 223deg,
+      transparent 223deg 225deg,
+      #8a8aa0 225deg 268deg,
+      transparent 268deg 270deg,
+      var(--magenta) 270deg 313deg,
+      transparent 313deg 315deg,
+      var(--magenta) 315deg 358deg,
+      transparent 358deg
+    );
+    mask: radial-gradient(
+      circle closest-side,
+      transparent 0 62%,
+      #000 63% 98%,
+      transparent
+    );
+  }
+
   .cover-rana {
     background: linear-gradient(180deg, #001f2a, #0a0a18);
   }
@@ -1288,7 +1378,8 @@
     text-align: center;
   }
   .asteroids-canvas,
-  .cortocircuito-canvas {
+  .cortocircuito-canvas,
+  .reactor-canvas {
     position: absolute;
     inset: 0;
     display: block;

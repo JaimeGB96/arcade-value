@@ -4,6 +4,7 @@ import type { ComponentType, Ref } from "react";
 import type { GameCallbacks, GameHandle } from "@/lib/games/types";
 import { AsteroidsGame } from "./AsteroidsGame";
 import { CortocircuitoGame } from "./CortocircuitoGame";
+import { ReactorGame } from "./ReactorGame";
 
 export type RealGame = {
   Component: ComponentType<GameCallbacks & { ref?: Ref<GameHandle> }>;
@@ -27,6 +28,15 @@ export const REAL_GAMES: Record<string, RealGame> = {
       ["↑ / Z", "GIRAR"],
       ["↓", "ACELERAR"],
       ["ESPACIO", "SOLTAR"],
+      ["M", "SONIDO"],
+      ["P / ESC", "PAUSA"],
+    ],
+  },
+  reactor: {
+    Component: ReactorGame,
+    controls: [
+      ["← →", "GIRAR"],
+      ["ESPACIO", "LANZAR"],
       ["M", "SONIDO"],
       ["P / ESC", "PAUSA"],
     ],
