@@ -30,6 +30,10 @@ Every feature starts as a spec in `specs/NN-slug.md` (01–09 so far); read the 
 
 New games use the project skill `/nuevo-juego` (`.claude/skills/nuevo-juego/`), which holds the engine contract, integration steps, migration template and acceptance checklist.
 
+## Agents
+
+`game-planner` (`.claude/agents/game-planner.md`) decides which game fits the platform next. It records every suggestion in `references/sugerencias-por-hacer.md` and keeps its memory in `.claude/agent-memory/game-planner/`. It writes no specs or code: take the chosen idea to `/nuevo-juego`.
+
 ## Skills
 
 Utiliza /frontend-design siempre para los diseños de UI (plugin oficial `frontend-design@claude-plugins-official`, habilitado en `.claude/settings.json`).
@@ -87,7 +91,7 @@ Games must be original: genre mechanics are fine, recreating a specific existing
 
 ## References
 
-`references/` is read-only material: never import from it or modify it.
+`references/` is read-only material: never import from it or modify it. The one exception is `references/sugerencias-por-hacer.md`, maintained by the `game-planner` agent.
 
 - `references/templates/` — static prototype (`Arcade Vault.html`, JSX, `styles.css`, and `home-about/`), the visual/functional reference for the screens.
 - `references/started-games/` — standalone vanilla JS games used as technical examples.
