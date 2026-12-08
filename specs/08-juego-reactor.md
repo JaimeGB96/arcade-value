@@ -1,6 +1,6 @@
 # SPEC 08 — Juego Reactor jugable
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 05, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-07
 > **Objetivo:** Añadir al catálogo REACTOR, un arcade original de paleta orbital y pelota contra anillos giratorios, jugable en el reproductor y con ranking real.

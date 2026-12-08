@@ -1,6 +1,6 @@
 # SPEC 07 — Juego Cortocircuito jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 06
 > **Fecha:** 2026-12-07
 > **Objetivo:** Añadir al catálogo CORTOCIRCUITO, un puzzle original de fichas de cable que caen, jugable en el reproductor y con ranking real.
