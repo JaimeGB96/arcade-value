@@ -796,22 +796,86 @@
     image-rendering: pixelated;
   }
 
+  /* El instante de la muda: la piel hueca atrás, la serpiente girando hacia el
+     núcleo. Todo se coloca en una rejilla de 13 × 3 celdas de lado --u. */
   .cover-snake {
-    background: linear-gradient(135deg, #003a2a, #0a0a18);
+    container-type: size; /* las celdas escalan con la portada */
+    background: radial-gradient(circle at 70% 60%, #06281b, #000 75%);
   }
+  .cover-snake::before,
   .cover-snake::after {
+    --u: min(7cqw, 16cqh);
     content: "";
     position: absolute;
-    inset: 0;
-    background-image:
-      radial-gradient(circle at 70% 50%, var(--magenta) 0 6px, transparent 7px),
-      linear-gradient(90deg, var(--green) 0 40px, transparent 40px) 20% 50% /
-        200px 12px no-repeat,
-      linear-gradient(90deg, var(--green) 0 12px, transparent 12px)
-        calc(20% + 40px) calc(50% - 12px) / 12px 12px no-repeat,
-      linear-gradient(90deg, var(--green) 0 12px, transparent 12px)
-        calc(20% + 28px) calc(50% - 12px) / 12px 12px no-repeat;
-    filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6));
+    left: 50%;
+    top: 50%;
+  }
+  /* Piel soltada (huecos), cuerpo con sus uniones y cabeza con ojos */
+  .cover-snake::after {
+    --cell: calc(var(--u) * 0.8);
+    --edge: calc(var(--u) * 0.1);
+    --hole: calc(var(--u) * 0.52);
+    --rim: calc(var(--u) * 0.24);
+    --joint: calc(var(--u) * 0.46);
+    --off: calc(var(--u) * 0.27);
+    --eye: calc(var(--u) * 0.18);
+    width: calc(var(--u) * 13);
+    height: calc(var(--u) * 3);
+    margin: calc(var(--u) * -1.5) 0 0 calc(var(--u) * -6.5);
+    background:
+      /* ojos */
+      linear-gradient(#000 0 0) calc(var(--u) * 10.55) calc(var(--u) * 2.23) /
+        var(--eye) var(--eye),
+      linear-gradient(#000 0 0) calc(var(--u) * 10.55) calc(var(--u) * 2.59) /
+        var(--eye) var(--eye),
+      /* cabeza */ linear-gradient(#fff 0 0) calc(var(--u) * 10 + var(--edge))
+        calc(var(--u) * 2 + var(--edge)) / var(--cell) var(--cell),
+      /* cuerpo */ linear-gradient(var(--green) 0 0)
+        calc(var(--u) * 4 + var(--edge)) var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 5 + var(--edge))
+        var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 6 + var(--edge))
+        var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 7 + var(--edge))
+        var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 8 + var(--edge))
+        var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 8 + var(--edge))
+        calc(var(--u) + var(--edge)) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 8 + var(--edge))
+        calc(var(--u) * 2 + var(--edge)) / var(--cell) var(--cell),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 9 + var(--edge))
+        calc(var(--u) * 2 + var(--edge)) / var(--cell) var(--cell),
+      /* uniones */ linear-gradient(var(--green) 0 0) calc(var(--u) * 4.5)
+        var(--off) / calc(var(--u) * 4) var(--joint),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 8 + var(--off))
+        calc(var(--u) * 0.5) / var(--joint) calc(var(--u) * 2),
+      linear-gradient(var(--green) 0 0) calc(var(--u) * 8.5)
+        calc(var(--u) * 2 + var(--off)) / calc(var(--u) * 2) var(--joint),
+      /* piel: un hueco oscuro sobre cada cuadro amarillo */
+        linear-gradient(#020c08 0 0) var(--rim) var(--rim) / var(--hole)
+        var(--hole),
+      linear-gradient(#020c08 0 0) calc(var(--u) + var(--rim)) var(--rim) /
+        var(--hole) var(--hole),
+      linear-gradient(#020c08 0 0) calc(var(--u) * 2 + var(--rim)) var(--rim) /
+        var(--hole) var(--hole),
+      linear-gradient(var(--yellow) 0 0) var(--edge) var(--edge) / var(--cell)
+        var(--cell),
+      linear-gradient(var(--yellow) 0 0) calc(var(--u) + var(--edge))
+        var(--edge) / var(--cell) var(--cell),
+      linear-gradient(var(--yellow) 0 0) calc(var(--u) * 2 + var(--edge))
+        var(--edge) / var(--cell) var(--cell);
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.5));
+  }
+  /* Núcleo, en la última celda de la fila de la cabeza */
+  .cover-snake::before {
+    width: calc(var(--u) * 0.66);
+    height: calc(var(--u) * 0.66);
+    margin: calc(var(--u) * 0.67) 0 0 calc(var(--u) * 5.67);
+    rotate: 45deg;
+    background: var(--magenta);
+    box-shadow: 0 0 14px var(--magenta);
   }
 
   .cover-glot {
@@ -1379,7 +1443,8 @@
   }
   .asteroids-canvas,
   .cortocircuito-canvas,
-  .reactor-canvas {
+  .reactor-canvas,
+  .snake-canvas {
     position: absolute;
     inset: 0;
     display: block;
