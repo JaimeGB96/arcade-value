@@ -17,26 +17,13 @@ import {
   rand,
   type Keys,
 } from "./entities";
+import type { GameCallbacks, GameEngine, GameStats, Phase } from "../types";
 
-export type Phase = "ready" | "playing" | "gameover";
-
-export type AsteroidsStats = {
-  score: number;
-  lives: number;
-  level: number;
-};
-
-export type AsteroidsCallbacks = {
-  onStats: (stats: AsteroidsStats) => void; // solo cuando algún valor cambia
-  onPhase: (phase: Phase) => void; // también al reiniciar con Espacio desde el canvas
-  onPauseToggle: () => void; // tecla P o Esc durante la partida
-};
-
-export type AsteroidsEngine = {
-  start: () => void; // partida nueva
-  setPaused: (paused: boolean) => void;
-  end: () => void; // fin forzado con los puntos actuales
-  destroy: () => void; // cancela el bucle y quita los listeners
+export type {
+  Phase,
+  GameStats as AsteroidsStats,
+  GameCallbacks as AsteroidsCallbacks,
+  GameEngine as AsteroidsEngine,
 };
 
 // Estado interno: `dead` es la espera hasta reaparecer tras perder una vida.
@@ -54,8 +41,8 @@ const INTERACTIVE = 'input, textarea, select, button, [contenteditable="true"]';
 
 export function createAsteroidsEngine(
   canvas: HTMLCanvasElement,
-  callbacks: AsteroidsCallbacks,
-): AsteroidsEngine {
+  callbacks: GameCallbacks,
+): GameEngine {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
@@ -82,7 +69,7 @@ export function createAsteroidsEngine(
   let destroyed = false;
   let rafId = 0;
   let lastTime: number | null = null;
-  let lastStats: AsteroidsStats | null = null;
+  let lastStats: GameStats | null = null;
 
   // ── Utilidades de estado ────────────────────────────────────────────────────
 
