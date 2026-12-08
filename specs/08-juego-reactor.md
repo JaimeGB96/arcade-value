@@ -105,6 +105,7 @@ El panel derecho muestra el combo, el efecto activo y el aviso de sonido silenci
 
 - Un nivel se supera al destruir el núcleo, aunque queden placas.
 - Tras 1.5 segundos de animación empieza el siguiente, con la pelota pegada a la paleta.
+- Al cambiar de nivel desaparecen la cápsula en vuelo y los efectos, y el combo vuelve a cero.
 
 ### Reglas
 
