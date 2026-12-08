@@ -1,6 +1,6 @@
 # SPEC 09 — Juego Snake jugable
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 05, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-08
 > **Objetivo:** Convertir la entrada simulada SERPENTINA en SNAKE, un juego original de serpiente con muda, jugable en el reproductor y con ranking real.
