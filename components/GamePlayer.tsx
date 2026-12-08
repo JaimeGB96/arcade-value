@@ -1,27 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import {
-  AsteroidsGame,
-  type AsteroidsGameHandle,
-} from "@/components/games/AsteroidsGame";
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { saveScore } from "@/app/juegos/[id]/jugar/actions";
+import { REAL_GAMES } from "@/components/games/registry";
 import { useSession } from "@/components/SessionProvider";
 import type { Game } from "@/lib/data";
-import type { AsteroidsStats, Phase } from "@/lib/games/asteroids/engine";
+import type { GameHandle, GameStats, Phase } from "@/lib/games/types";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 // En las partidas simuladas las vidas no bajan; en el juego real las manda el motor.
-const START: AsteroidsStats = { score: 0, lives: 3, level: 1 };
+const START: GameStats = { score: 0, lives: 3, level: 1 };
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
-  const real = game.id === "asteroides";
+  const entry = REAL_GAMES[game.id];
+  const real = Boolean(entry);
   // Solo los juegos con `playable` guardan la puntuación en la base de datos
   const persist = game.playable;
-  const gameRef = useRef<AsteroidsGameHandle>(null);
+  const gameRef = useRef<GameHandle>(null);
   const [progress, setProgress] = useState(START);
   const [paused, setPaused] = useState(false);
   // El juego real arranca en la pantalla de inicio; los simulados juegan desde el principio
@@ -195,8 +199,8 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          {real ? (
-            <AsteroidsGame
+          {entry ? (
+            <entry.Component
               ref={gameRef}
               onStats={setProgress}
               onPhase={handlePhase}
@@ -216,21 +220,19 @@ export function GamePlayer({ game }: { game: Game }) {
               NECESITAS UN TECLADO PARA JUGAR
             </div>
           )}
-          {idle && (
+          {entry && idle && (
             <div className="crt-content z-[5] bg-[rgba(0,0,0,0.6)]">
               <div>
                 <div className="pixel neon-cyan text-[22px]">
                   PULSA ESPACIO PARA JUGAR
                 </div>
                 <dl className="mono mx-auto mt-5 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px] tracking-[0.16em] text-ink-dim">
-                  <dt className="text-ink">← →</dt>
-                  <dd>GIRAR</dd>
-                  <dt className="text-ink">↑</dt>
-                  <dd>PROPULSAR</dd>
-                  <dt className="text-ink">ESPACIO</dt>
-                  <dd>DISPARAR</dd>
-                  <dt className="text-ink">P / ESC</dt>
-                  <dd>PAUSA</dd>
+                  {entry.controls.map(([keys, action]) => (
+                    <Fragment key={keys}>
+                      <dt className="text-ink">{keys}</dt>
+                      <dd>{action}</dd>
+                    </Fragment>
+                  ))}
                 </dl>
               </div>
             </div>

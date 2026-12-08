@@ -946,6 +946,63 @@
     text-shadow: 0 0 10px var(--cyan);
   }
 
+  /* Un cable de borne a borne con un hueco, y la ficha que lo cierra cayendo */
+  .cover-cortocircuito {
+    container-type: size; /* los nodos escalan con la portada */
+    background: radial-gradient(circle at 50% 69%, #10242c, #000 72%);
+  }
+  .cover-cortocircuito::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        circle at 24% 68.8%,
+        var(--yellow) 0 5.5cqh,
+        transparent calc(5.5cqh + 1px)
+      ),
+      radial-gradient(
+        circle at 76% 68.8%,
+        var(--magenta) 0 5.5cqh,
+        transparent calc(5.5cqh + 1px)
+      ),
+      linear-gradient(var(--yellow), var(--yellow)) 7% 62% / 3% 64% no-repeat,
+      linear-gradient(var(--magenta), var(--magenta)) 93% 62% / 3% 64% no-repeat,
+      linear-gradient(
+          90deg,
+          transparent 0 8%,
+          var(--yellow) 8% 39%,
+          transparent 39% 61%,
+          var(--magenta) 61% 92%,
+          transparent 92%
+        )
+        0 70% / 100% 6% no-repeat,
+      linear-gradient(transparent, rgba(0, 245, 255, 0.7)) 43% 0 / 2px 18%
+        no-repeat,
+      linear-gradient(transparent, rgba(0, 245, 255, 0.7)) 57% 0 / 2px 18%
+        no-repeat;
+    filter: drop-shadow(0 0 6px rgba(245, 255, 0, 0.45));
+  }
+  .cover-cortocircuito::before {
+    content: "";
+    position: absolute;
+    left: 40%;
+    top: 22%;
+    width: 20%;
+    height: 24%;
+    z-index: 1;
+    background:
+      radial-gradient(
+        circle,
+        var(--cyan) 0 5.5cqh,
+        transparent calc(5.5cqh + 1px)
+      ),
+      linear-gradient(var(--cyan), var(--cyan)) center / 100% 25% no-repeat,
+      #0e0e16;
+    border: 1px solid rgba(0, 245, 255, 0.35);
+    box-shadow: 0 0 14px rgba(0, 245, 255, 0.45);
+  }
+
   .cover-rana {
     background: linear-gradient(180deg, #001f2a, #0a0a18);
   }
@@ -1230,7 +1287,8 @@
     font-size: 12px;
     text-align: center;
   }
-  .asteroids-canvas {
+  .asteroids-canvas,
+  .cortocircuito-canvas {
     position: absolute;
     inset: 0;
     display: block;

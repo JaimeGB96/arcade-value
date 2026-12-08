@@ -7,12 +7,22 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="wrapper">
-    <button id="theme-toggle" class="theme-toggle">
-      <span class="toggle-icon">&#9790;</span>
-      <span class="toggle-label">LIGHT</span>
+  <header class="header">
+    <h1 class="title" aria-label="Tetris">
+      <span>T</span><span>E</span><span>T</span><span>R</span><span>I</span><span>S</span>
+    </h1>
+    <select id="skin-select" class="skin-select" aria-label="Skin">
+      <option value="retro">Retro</option>
+      <option value="neon">Neon</option>
+      <option value="pastel">Pastel</option>
+      <option value="pixel">Pixel art</option>
+    </select>
+    <button id="theme-toggle" class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Modo claro" title="Modo claro">
+      <span class="theme-toggle-knob" aria-hidden="true"></span>
     </button>
-    <h1 class="game-title">TETRIS</h1>
+  </header>
+
+  <div class="wrapper">
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
 
@@ -42,7 +52,8 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li>⚡ Rayo: limpia fila y columna</li>
           </ul>
         </div>
       </aside>
@@ -52,7 +63,40 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <p id="overlay-msg" class="overlay-msg"></p>
+        <form id="name-form" class="name-form hidden">
+          <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" aria-label="Nombre del jugador" />
+          <button id="save-btn" type="submit">Guardar</button>
+        </form>
+        <div id="records" class="records">
+          <span class="label">TOP 5</span>
+          <ol id="records-list" class="records-list"></ol>
+          <p id="records-stats" class="records-stats"></p>
+          <button id="reset-records" class="link-btn" type="button">Resetear records</button>
+        </div>
+        <button id="restart-btn">Jugar</button>
+        <div id="pause-menu" class="pause-menu">
+          <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+          <button id="menu-restart-btn" class="menu-btn" type="button">Reiniciar</button>
+          <button id="controls-btn" class="menu-btn" type="button" aria-expanded="false">Ver controles</button>
+          <ul id="menu-controls" class="menu-controls" hidden>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li>⚡ Rayo: limpia fila y columna</li>
+          </ul>
+          <div class="level-select">
+            <span class="label">NIVEL INICIAL</span>
+            <div class="level-stepper">
+              <button id="level-down" class="step-btn" type="button" aria-label="Bajar nivel inicial">−</button>
+              <span id="start-level" aria-live="polite">1</span>
+              <button id="level-up" class="step-btn" type="button" aria-label="Subir nivel inicial">+</button>
+            </div>
+            <span class="level-hint">Se aplica en la próxima partida</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>

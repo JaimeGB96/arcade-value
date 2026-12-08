@@ -32,7 +32,7 @@ export default async function GameDetailPage({
             <span>{game.cat}</span>
             <span>1 JUGADOR</span>
             <span>
-              {game.id === "asteroides" ? "TECLADO" : "TECLADO / TÁCTIL"}
+              {game.playable ? "TECLADO" : "TECLADO / TÁCTIL"}
             </span>
             <span>RETRO 1985</span>
           </div>
