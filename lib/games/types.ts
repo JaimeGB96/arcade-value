@@ -10,10 +10,15 @@ export type GameCallbacks = {
   onPauseToggle: () => void; // tecla P o Esc durante la partida
 };
 
+// Teclas que los botones táctiles pueden enviar, con el mismo `code` que el teclado
+export type GameKey =
+  "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Space";
+
 export type GameEngine = {
   start: () => void; // partida nueva
   setPaused: (paused: boolean) => void;
   end: () => void; // fin forzado con los puntos actuales
+  input: (key: GameKey, down: boolean) => void; // equivale a keydown/keyup sin `repeat`
   destroy: () => void; // cancela el bucle y quita los listeners
 };
 
@@ -30,4 +35,7 @@ export const SKIN_OPTIONS: { id: Skin; label: string }[] = [
 
 export type SkinOptions = { skin?: Skin };
 
-export type GameHandle = Pick<GameEngine, "start" | "setPaused" | "end">;
+export type GameHandle = Pick<
+  GameEngine,
+  "start" | "setPaused" | "end" | "input"
+>;

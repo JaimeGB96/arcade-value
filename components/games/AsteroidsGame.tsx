@@ -16,7 +16,7 @@ import { DEFAULT_SKIN, SKIN_OPTIONS, type Skin } from "@/lib/games/types";
 
 export type AsteroidsGameHandle = Pick<
   AsteroidsEngine,
-  "start" | "setPaused" | "end"
+  "start" | "setPaused" | "end" | "input"
 >;
 
 type Props = AsteroidsCallbacks & {
@@ -73,6 +73,7 @@ export function AsteroidsGame({ ref, onStats, onPhase, onPauseToggle }: Props) {
       start: () => engineRef.current?.start(),
       setPaused: (paused) => engineRef.current?.setPaused(paused),
       end: () => engineRef.current?.end(),
+      input: (key, down) => engineRef.current?.input(key, down),
     }),
     [],
   );

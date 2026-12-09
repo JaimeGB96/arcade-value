@@ -70,6 +70,7 @@ export function SnakeGame({ ref, onStats, onPhase, onPauseToggle }: Props) {
       start: () => engineRef.current?.start(),
       setPaused: (paused) => engineRef.current?.setPaused(paused),
       end: () => engineRef.current?.end(),
+      input: (key, down) => engineRef.current?.input(key, down),
     }),
     [],
   );

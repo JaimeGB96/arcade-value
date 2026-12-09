@@ -581,22 +581,21 @@ export function createCortocircuitoEngine(
     return target instanceof Element && target.closest(INTERACTIVE) !== null;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // Con el foco en un campo o botón, la tecla actúa sobre él
-    if (isInteractive(e.target)) return;
-    // Los atajos del navegador no son jugadas
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+  /** Reglas de una tecla, compartidas por el teclado y por `input`. */
+  function handleKey(code: string, down: boolean, repeat: boolean) {
+    if (!down) {
+      if (code === "ArrowDown") softDrop = false;
+      return;
+    }
     wakeAudio();
 
-    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
-
-    if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+    if ((code === "KeyP" || code === "Escape") && !repeat) {
       if (state === "playing" || state === "discharge")
         callbacks.onPauseToggle();
       return;
     }
 
-    if (e.code === "KeyM" && !e.repeat) {
+    if (code === "KeyM" && !repeat) {
       toggleMute();
       return;
     }
@@ -607,26 +606,35 @@ export function createCortocircuitoEngine(
       const canStart =
         state === "ready" ||
         performance.now() - gameOverAt >= GAMEOVER_RESTART_DELAY;
-      if (e.code === "Space" && !e.repeat && canStart) startGame();
+      if (code === "Space" && !repeat && canStart) startGame();
       return;
     }
 
     // Durante la descarga no hay ficha que mover
     if (state !== "playing") return;
 
-    if (e.code === "ArrowLeft") move(-1);
-    else if (e.code === "ArrowRight") move(1);
-    else if (e.code === "ArrowDown") softDrop = true;
-    else if (!e.repeat) {
-      if (e.code === "ArrowUp") turn(1);
-      else if (e.code === "KeyZ") turn(-1);
-      else if (e.code === "Space") hardDrop();
+    if (code === "ArrowLeft") move(-1);
+    else if (code === "ArrowRight") move(1);
+    else if (code === "ArrowDown") softDrop = true;
+    else if (!repeat) {
+      if (code === "ArrowUp") turn(1);
+      else if (code === "KeyZ") turn(-1);
+      else if (code === "Space") hardDrop();
     }
     emitStats();
   }
 
+  function onKeyDown(e: KeyboardEvent) {
+    // Con el foco en un campo o botón, la tecla actúa sobre él
+    if (isInteractive(e.target)) return;
+    // Los atajos del navegador no son jugadas
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
+    handleKey(e.code, true, e.repeat);
+  }
+
   function onKeyUp(e: KeyboardEvent) {
-    if (e.code === "ArrowDown") softDrop = false;
+    handleKey(e.code, false, false);
   }
 
   function releaseKeys() {
@@ -645,6 +653,11 @@ export function createCortocircuitoEngine(
 
   return {
     start: startGame,
+
+    // Botones táctiles: no pasan por el foco ni por `INTERACTIVE`
+    input(key, down) {
+      handleKey(key, down, false);
+    },
 
     setPaused(value) {
       paused = value;
