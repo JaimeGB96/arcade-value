@@ -34,6 +34,8 @@ New games use the project skill `/nuevo-juego` (`.claude/skills/nuevo-juego/`), 
 
 `game-planner` (`.claude/agents/game-planner.md`) decides which game fits the platform next. It records every suggestion in `references/sugerencias-por-hacer.md` and keeps its memory in `.claude/agent-memory/game-planner/`. It writes no specs or code: take the chosen idea to `/nuevo-juego`.
 
+`game-jam` (`.claude/agents/game-jam.md`) takes a theme, designs one game and writes at least two alternative specs (`Estado: Borrador`) in `specs/game-jam/<game-id>/`. Copy the chosen one to `specs/NN-juego-<id>.md` and approve it before implementing.
+
 ## Skills
 
 Utiliza /frontend-design siempre para los diseños de UI (plugin oficial `frontend-design@claude-plugins-official`, habilitado en `.claude/settings.json`).
