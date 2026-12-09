@@ -4,7 +4,6 @@
 import {
   Asteroid,
   Bullet,
-  COLORS,
   H,
   Particle,
   POINTS,
@@ -17,14 +16,24 @@ import {
   rand,
   type Keys,
 } from "./entities";
-import type { GameCallbacks, GameEngine, GameStats, Phase } from "../types";
+import { ASTEROIDS_SKINS } from "./skins";
+import {
+  DEFAULT_SKIN,
+  type GameCallbacks,
+  type GameEngine,
+  type GameStats,
+  type Phase,
+  type Skin,
+  type SkinOptions,
+} from "../types";
 
 export type {
   Phase,
   GameStats as AsteroidsStats,
   GameCallbacks as AsteroidsCallbacks,
-  GameEngine as AsteroidsEngine,
 };
+
+export type AsteroidsEngine = GameEngine & { setSkin: (skin: Skin) => void };
 
 // Estado interno: `dead` es la espera hasta reaparecer tras perder una vida.
 type State = "ready" | "playing" | "dead" | "gameover";
@@ -42,12 +51,15 @@ const INTERACTIVE = 'input, textarea, select, button, [contenteditable="true"]';
 export function createAsteroidsEngine(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
-): GameEngine {
+  options: SkinOptions = {},
+): AsteroidsEngine {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
   // ── Estado de esta instancia ────────────────────────────────────────────────
+
+  let palette = ASTEROIDS_SKINS[options.skin ?? DEFAULT_SKIN];
 
   const keys: Keys = {};
   const justPressed: Keys = {};
@@ -256,9 +268,9 @@ export function createAsteroidsEngine(
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 2);
-    ctx.strokeStyle = COLORS.cyan;
-    ctx.lineWidth = 1.2;
-    ctx.lineJoin = "round";
+    ctx.strokeStyle = palette.hud;
+    ctx.lineWidth = 1.2 * palette.lineScale;
+    ctx.lineJoin = palette.blocky ? "miter" : "round";
     ctx.beginPath();
     ctx.moveTo(9, 0);
     ctx.lineTo(-6, -5);
@@ -270,7 +282,10 @@ export function createAsteroidsEngine(
   }
 
   function drawHUD() {
-    ctx.fillStyle = COLORS.cyan;
+    ctx.save();
+    ctx.shadowColor = palette.hud;
+    ctx.shadowBlur = palette.glow;
+    ctx.fillStyle = palette.hud;
     ctx.font = "15px monospace";
     ctx.textBaseline = "alphabetic";
 
@@ -284,31 +299,41 @@ export function createAsteroidsEngine(
 
     if (ship.tripleShot > 0) {
       ctx.textAlign = "left";
-      ctx.fillStyle = COLORS.green;
+      ctx.fillStyle = palette.powerUp;
       ctx.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 46);
     }
+    ctx.restore();
   }
 
   function drawOverlay(title: string, sub: string) {
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = COLORS.cyan;
+    ctx.save();
+    ctx.shadowColor = palette.hud;
+    ctx.shadowBlur = palette.glow;
+    ctx.fillStyle = palette.hud;
     ctx.font = "bold 46px monospace";
     ctx.fillText(title, W / 2, H / 2 - 18);
     ctx.font = "18px monospace";
-    ctx.fillStyle = "rgba(0,245,255,0.65)";
+    ctx.fillStyle = palette.hudDim;
     ctx.fillText(sub, W / 2, H / 2 + 22);
+    ctx.restore();
+  }
+
+  function drawScanlines() {
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
   }
 
   function draw() {
-    ctx.fillStyle = COLORS.background;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, W, H);
 
-    particles.forEach((p) => p.draw(ctx));
-    asteroids.forEach((a) => a.draw(ctx));
-    powerUps.forEach((p) => p.draw(ctx));
-    bullets.forEach((b) => b.draw(ctx));
-    ship.draw(ctx);
+    particles.forEach((p) => p.draw(ctx, palette));
+    asteroids.forEach((a) => a.draw(ctx, palette));
+    powerUps.forEach((p) => p.draw(ctx, palette));
+    bullets.forEach((b) => b.draw(ctx, palette));
+    ship.draw(ctx, palette);
 
     drawHUD();
 
@@ -317,6 +342,8 @@ export function createAsteroidsEngine(
         "GAME OVER",
         `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`,
       );
+
+    if (palette.scanlines) drawScanlines();
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -392,6 +419,10 @@ export function createAsteroidsEngine(
 
   return {
     start: startGame,
+
+    setSkin(skin) {
+      palette = ASTEROIDS_SKINS[skin];
+    },
 
     setPaused(value) {
       paused = value;

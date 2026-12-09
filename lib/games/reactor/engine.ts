@@ -1,7 +1,15 @@
 // Motor de Reactor: estado, entrada, dibujo, sonido y bucle.
 // No importa React: el estado vive dentro de cada instancia y se avisa por callbacks.
 
-import type { GameCallbacks, GameEngine, GameStats } from "../types";
+import {
+  DEFAULT_SKIN,
+  type GameCallbacks,
+  type GameEngine,
+  type GameStats,
+  type Skin,
+  type SkinOptions,
+} from "../types";
+import { REACTOR_SKINS } from "./skins";
 import {
   BALL_RADIUS,
   CENTER_X,
@@ -45,7 +53,6 @@ import {
   type Capsule,
   type CapsuleKind,
   type Plate,
-  type PlateKind,
   type Ring,
 } from "./entities";
 
@@ -54,19 +61,6 @@ const WIDTH = 800;
 const HEIGHT = 600;
 const LEFT_PANEL_X = 66;
 const RIGHT_PANEL_X = WIDTH - LEFT_PANEL_X;
-
-const COLORS = {
-  background: "#000",
-  hud: "#00f5ff", // paleta, órbita y textos
-  core: "#00ff88", // núcleo y cápsulas
-  ball: "#ffffff",
-};
-
-const PLATE_COLORS: Record<PlateKind, string> = {
-  normal: "#ff006e",
-  armored: "#8a8aa0",
-  explosive: "#f5ff00",
-};
 
 const CAPSULE_LETTERS: Record<CapsuleKind, string> = {
   wide: "A",
@@ -102,15 +96,22 @@ const SCROLL_KEYS = new Set([
 const INTERACTIVE = 'input, textarea, select, button, [contenteditable="true"]';
 const VOLUME = 0.12;
 
+export type ReactorEngine = GameEngine & { setSkin: (skin: Skin) => void };
+
 export function createReactorEngine(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
-): GameEngine {
+  options: SkinOptions = {},
+): ReactorEngine {
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d")!;
 
   // ── Estado de esta instancia ────────────────────────────────────────────────
+
+  let palette = REACTOR_SKINS[options.skin ?? DEFAULT_SKIN];
+  /** Radio de brillo según la skin (0 = sin brillo). */
+  const glow = (blur: number) => blur * palette.glow;
 
   let rings: Ring[] = [];
   const ball: Ball = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -296,7 +297,7 @@ export function createReactorEngine(
         outer,
         start: plateStart(rings[ring], index),
         span: plateSpan(rings[ring]),
-        color: PLATE_COLORS[plate.kind],
+        color: palette.plates[plate.kind],
         time: FLASH_TIME,
       });
       capsule ??= dropCapsule(rings[ring], index, false);
@@ -430,14 +431,26 @@ export function createReactorEngine(
     const span = plateSpan(ring);
     const middle = (ring.inner + ring.outer) / 2;
 
+    const color = palette.plates[plate.kind];
+    const baseAlpha = ctx.globalAlpha;
     sectorPath(ring.inner, ring.outer, start, span);
-    ctx.fillStyle = PLATE_COLORS[plate.kind];
+    ctx.fillStyle = color;
+    ctx.globalAlpha = baseAlpha * palette.fillAlpha;
     ctx.fill();
+    ctx.globalAlpha = baseAlpha;
+    if (palette.outline) {
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow(8);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
 
     if (plate.kind === "armored") {
       // Doble borde: una segunda chapa remachada dentro
       sectorPath(ring.inner + 4, ring.outer - 4, start, span, 5.5);
-      ctx.strokeStyle = "rgba(0,0,0,0.6)";
+      ctx.strokeStyle = palette.armoredEdge;
       ctx.lineWidth = 2;
       ctx.stroke();
       if (plate.hits === 1) {
@@ -449,15 +462,13 @@ export function createReactorEngine(
           if (i === 0) ctx.moveTo(point.x, point.y);
           else ctx.lineTo(point.x, point.y);
         });
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = palette.crack;
         ctx.stroke();
       }
     } else if (plate.kind === "explosive") {
       const point = polarToPoint(start + span / 2, middle);
-      ctx.fillStyle = "#000";
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = palette.mark;
+      drawDot(point.x, point.y, 5);
     }
   }
 
@@ -487,7 +498,7 @@ export function createReactorEngine(
 
   function drawOrbit() {
     ctx.save();
-    ctx.strokeStyle = "rgba(0,245,255,0.18)";
+    ctx.strokeStyle = palette.orbit;
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 8]);
     ctx.beginPath();
@@ -504,19 +515,17 @@ export function createReactorEngine(
     const pulse = 0.5 + 0.5 * Math.sin(clock * (3 + coreHits * 5));
 
     ctx.save();
-    ctx.shadowColor = COLORS.core;
-    ctx.shadowBlur = 12 + pulse * 14;
-    ctx.fillStyle = COLORS.core;
-    ctx.beginPath();
-    ctx.arc(CENTER_X, CENTER_Y, 15 + pulse * 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.shadowColor = palette.core;
+    ctx.shadowBlur = glow(12 + pulse * 14);
+    ctx.fillStyle = palette.core;
+    drawDot(CENTER_X, CENTER_Y, 15 + pulse * 3);
 
-    ctx.strokeStyle = COLORS.core;
+    ctx.strokeStyle = palette.core;
     ctx.lineWidth = 5;
     for (let i = 0; i < CORE_HITS; i++) {
       const start = clock * 0.8 + (i * Math.PI * 2) / CORE_HITS;
       ctx.globalAlpha = i < arcs ? 1 : 0.15;
-      ctx.shadowBlur = i < arcs ? 8 : 0;
+      ctx.shadowBlur = i < arcs ? glow(8) : 0;
       ctx.beginPath();
       ctx.arc(
         CENTER_X,
@@ -533,9 +542,9 @@ export function createReactorEngine(
   /** Onda que barre el tablero al destruir el núcleo. */
   function drawShockwave(progress: number) {
     ctx.save();
-    ctx.strokeStyle = COLORS.core;
-    ctx.shadowColor = COLORS.core;
-    ctx.shadowBlur = 24;
+    ctx.strokeStyle = palette.core;
+    ctx.shadowColor = palette.core;
+    ctx.shadowBlur = glow(24);
     for (const delay of [0, 0.18]) {
       const t = Math.min(1, Math.max(0, (progress - delay) / (1 - delay)));
       if (t === 0 || t === 1) continue;
@@ -558,9 +567,9 @@ export function createReactorEngine(
   function drawPaddle() {
     const arc = paddleArc(effects);
     ctx.save();
-    ctx.strokeStyle = COLORS.hud;
-    ctx.shadowColor = COLORS.hud;
-    ctx.shadowBlur = 14;
+    ctx.strokeStyle = palette.hud;
+    ctx.shadowColor = palette.hud;
+    ctx.shadowBlur = glow(14);
     ctx.lineWidth = PADDLE_THICKNESS;
     ctx.beginPath();
     ctx.arc(
@@ -573,14 +582,24 @@ export function createReactorEngine(
     ctx.stroke();
     // Marca del centro: ahí la pelota sale recta
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#000";
+    ctx.strokeStyle = palette.mark;
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, ORBIT_RADIUS, paddle - 0.006, paddle + 0.006);
     ctx.stroke();
     ctx.restore();
   }
 
+  /** Punto redondo, o cuadrado si la skin es de bloques. */
   function drawDot(x: number, y: number, radius: number) {
+    if (palette.blocky) {
+      ctx.fillRect(
+        Math.round(x - radius),
+        Math.round(y - radius),
+        radius * 2,
+        radius * 2,
+      );
+      return;
+    }
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -588,15 +607,15 @@ export function createReactorEngine(
 
   function drawBall() {
     ctx.save();
-    ctx.fillStyle = COLORS.ball;
+    ctx.fillStyle = palette.ball;
     trail.slice(0, -1).forEach((point, i) => {
       const age = (i + 1) / trail.length;
       ctx.globalAlpha = age * 0.35;
       drawDot(point.x, point.y, BALL_RADIUS * age);
     });
     ctx.globalAlpha = 1;
-    ctx.shadowColor = COLORS.ball;
-    ctx.shadowBlur = 10;
+    ctx.shadowColor = palette.ball;
+    ctx.shadowBlur = glow(10);
     drawDot(ball.x, ball.y, BALL_RADIUS);
     ctx.restore();
   }
@@ -605,12 +624,12 @@ export function createReactorEngine(
     if (!capsule) return;
     const { x, y } = polarToPoint(capsule.angle, capsule.radius);
     ctx.save();
-    ctx.fillStyle = COLORS.core;
-    ctx.shadowColor = COLORS.core;
-    ctx.shadowBlur = 12;
+    ctx.fillStyle = palette.core;
+    ctx.shadowColor = palette.core;
+    ctx.shadowBlur = glow(12);
     drawDot(x, y, 11);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = palette.capsuleText;
     ctx.font = "bold 15px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -619,13 +638,13 @@ export function createReactorEngine(
   }
 
   function drawLabel(text: string, x: number, y: number) {
-    ctx.fillStyle = "rgba(0,245,255,0.65)";
+    ctx.fillStyle = palette.hudDim;
     ctx.font = "14px monospace";
     ctx.fillText(text, x, y);
   }
 
   function drawValue(text: string, x: number, y: number) {
-    ctx.fillStyle = COLORS.hud;
+    ctx.fillStyle = palette.hud;
     ctx.font = "bold 26px monospace";
     ctx.fillText(text, x, y);
   }
@@ -633,9 +652,9 @@ export function createReactorEngine(
   /** Nombre del efecto con los segundos y la barra que se vacía. */
   function drawEffect(name: string, left: number, total: number, y: number) {
     drawLabel(`${name} ${Math.ceil(left)}s`, RIGHT_PANEL_X, y);
-    ctx.fillStyle = "rgba(0,255,136,0.2)";
+    ctx.fillStyle = palette.effectBar;
     ctx.fillRect(RIGHT_PANEL_X - 40, y + 8, 80, 6);
-    ctx.fillStyle = COLORS.core;
+    ctx.fillStyle = palette.core;
     ctx.fillRect(RIGHT_PANEL_X - 40, y + 8, (80 * left) / total, 6);
   }
 
@@ -650,7 +669,7 @@ export function createReactorEngine(
 
     drawLabel("VIDAS", LEFT_PANEL_X, HEIGHT - 66);
     for (let i = 0; i < MAX_LIVES; i++) {
-      ctx.fillStyle = i < lives ? COLORS.ball : "rgba(255,255,255,0.12)";
+      ctx.fillStyle = i < lives ? palette.ball : palette.lifeOff;
       drawDot(LEFT_PANEL_X + (i - 2) * 20, HEIGHT - 44, BALL_RADIUS);
     }
 
@@ -669,15 +688,15 @@ export function createReactorEngine(
   }
 
   function drawGameOver() {
-    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.fillStyle = palette.overlay;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = COLORS.hud;
+    ctx.fillStyle = palette.hud;
     ctx.font = "bold 46px monospace";
     ctx.fillText("GAME OVER", WIDTH / 2, HEIGHT / 2 - 18);
     ctx.font = "18px monospace";
-    ctx.fillStyle = "rgba(0,245,255,0.65)";
+    ctx.fillStyle = palette.hudDim;
     ctx.fillText(
       `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`,
       WIDTH / 2,
@@ -692,7 +711,7 @@ export function createReactorEngine(
   }
 
   function draw() {
-    ctx.fillStyle = COLORS.background;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // Avance de la animación de nivel superado, de 0 a 1
@@ -712,6 +731,13 @@ export function createReactorEngine(
     if (state === "gameover") drawGameOver();
     // Encima de todo, para que se vea también al terminar
     if (muted) drawMuted();
+    if (palette.scanlines) drawScanlines();
+  }
+
+  /** Líneas horizontales de monitor antiguo. */
+  function drawScanlines() {
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    for (let y = 0; y < HEIGHT; y += 3) ctx.fillRect(0, y, WIDTH, 1);
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -800,6 +826,10 @@ export function createReactorEngine(
 
   return {
     start: startGame,
+
+    setSkin(skin) {
+      palette = REACTOR_SKINS[skin];
+    },
 
     setPaused(value) {
       paused = value;

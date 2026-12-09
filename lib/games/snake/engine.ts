@@ -1,7 +1,14 @@
 // Motor de Snake: estado, entrada, dibujo, sonido y bucle.
 // No importa React: el estado vive dentro de cada instancia y se avisa por callbacks.
 
-import type { GameCallbacks, GameEngine, GameStats } from "../types";
+import {
+  DEFAULT_SKIN,
+  type GameCallbacks,
+  type GameEngine,
+  type GameStats,
+  type Skin,
+  type SkinOptions,
+} from "../types";
 import {
   CELL,
   COLS,
@@ -29,20 +36,11 @@ import {
   type Direction,
   type Remains,
 } from "./entities";
+import { SNAKE_SKINS } from "./skins";
 
 // Coordenadas lógicas
 const WIDTH = COLS * CELL; // 800
 const HEIGHT = HUD_HEIGHT + ROWS * CELL; // 600
-
-const COLORS = {
-  background: "#000",
-  hud: "#00f5ff", // borde y textos
-  hudDim: "rgba(0,245,255,0.65)",
-  body: "#00ff88",
-  head: "#ffffff",
-  core: "#ff006e",
-  remains: "#f5ff00",
-};
 
 type State = "ready" | "playing" | "gameover";
 
@@ -68,13 +66,19 @@ const DIRECTION_KEYS: Record<string, Direction> = {
 const INTERACTIVE = 'input, textarea, select, button, [contenteditable="true"]';
 const VOLUME = 0.12;
 
+export type SnakeEngine = GameEngine & { setSkin: (skin: Skin) => void };
+
 export function createSnakeEngine(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
-): GameEngine {
+  options: SkinOptions = {},
+): SnakeEngine {
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d")!;
+  let palette = SNAKE_SKINS[options.skin ?? DEFAULT_SKIN];
+  /** Radio de brillo según la skin (0 = sin brillo). */
+  const glow = (blur: number) => blur * palette.glow;
 
   // ── Estado de esta instancia ────────────────────────────────────────────────
 
@@ -278,7 +282,7 @@ export function createSnakeEngine(
   const top = (cell: Cell) => HUD_HEIGHT + cell.y * CELL;
 
   function drawBorder() {
-    ctx.strokeStyle = COLORS.hud;
+    ctx.strokeStyle = palette.hud;
     ctx.lineWidth = 2;
     ctx.strokeRect(1, HUD_HEIGHT + 1, WIDTH - 2, HEIGHT - HUD_HEIGHT - 2);
   }
@@ -286,9 +290,9 @@ export function createSnakeEngine(
   /** Piel vacía: cuadros huecos, que parpadean antes de desaparecer. */
   function drawRemains() {
     ctx.save();
-    ctx.strokeStyle = COLORS.remains;
-    ctx.shadowColor = COLORS.remains;
-    ctx.shadowBlur = 8;
+    ctx.strokeStyle = palette.remains;
+    ctx.shadowColor = palette.remains;
+    ctx.shadowBlur = glow(8);
     ctx.lineWidth = 2;
     for (const { cells, time } of remains) {
       if (time < REMAINS_BLINK && Math.floor(time * BLINK_RATE) % 2) continue;
@@ -306,9 +310,9 @@ export function createSnakeEngine(
     const pad = 3;
     const joint = 6;
     ctx.save();
-    ctx.fillStyle = COLORS.body;
-    ctx.shadowColor = COLORS.body;
-    ctx.shadowBlur = 10;
+    ctx.fillStyle = palette.body;
+    ctx.shadowColor = palette.body;
+    ctx.shadowBlur = glow(10);
     ctx.beginPath();
     snake.body.forEach((cell, i) => {
       if (i > 0) {
@@ -324,7 +328,16 @@ export function createSnakeEngine(
         ctx.rect(x + joint, y + joint, CELL - 2 * joint, CELL - 2 * joint);
       }
     });
-    ctx.fill();
+    if (palette.outline) {
+      ctx.globalAlpha = 0.3;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = palette.body;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -337,12 +350,12 @@ export function createSnakeEngine(
     // El dibujo mira a la derecha y se gira hacia donde avanza
     const angles = { right: 0, down: 0.5, left: 1, up: 1.5 };
     ctx.rotate(angles[snake.direction] * Math.PI);
-    ctx.fillStyle = COLORS.head;
-    ctx.shadowColor = COLORS.head;
-    ctx.shadowBlur = 12;
+    ctx.fillStyle = palette.head;
+    ctx.shadowColor = palette.head;
+    ctx.shadowBlur = glow(12);
     ctx.fillRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = COLORS.background;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(2, -7, 5, 5);
     ctx.fillRect(2, 2, 5, 5);
     ctx.restore();
@@ -355,22 +368,40 @@ export function createSnakeEngine(
     const pulse = (Math.sin(clock * 6) + 1) / 2;
     const radius = 8 + pulse * 3;
     ctx.save();
-    ctx.fillStyle = COLORS.core;
-    ctx.shadowColor = COLORS.core;
-    ctx.shadowBlur = 10 + pulse * 10;
+    ctx.fillStyle = palette.core;
+    ctx.shadowColor = palette.core;
+    ctx.shadowBlur = glow(10 + pulse * 10);
     ctx.beginPath();
-    ctx.moveTo(x, y - radius);
-    ctx.lineTo(x + radius, y);
-    ctx.lineTo(x, y + radius);
-    ctx.lineTo(x - radius, y);
-    ctx.closePath();
-    ctx.fill();
+    if (palette.blocky) {
+      // Retro: cuadro sólido que parpadea en vez de rombo
+      if (Math.floor(clock * 4) % 2 === 0) {
+        ctx.rect(x - 8, y - 8, 16, 16);
+      } else {
+        ctx.rect(x - 6, y - 6, 12, 12);
+      }
+    } else {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius, y);
+      ctx.closePath();
+    }
+    if (palette.outline) {
+      ctx.globalAlpha = 0.3;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = palette.core;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   /** Etiqueta pequeña con su valor debajo. */
   function drawStat(label: string, value: string, x: number, color: string) {
-    ctx.fillStyle = COLORS.hudDim;
+    ctx.fillStyle = palette.hudDim;
     ctx.font = "12px monospace";
     ctx.fillText(label, x, 18);
     ctx.fillStyle = color;
@@ -381,39 +412,39 @@ export function createSnakeEngine(
   function drawHUD() {
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    drawStat("PUNTOS", String(score), 16, COLORS.hud);
-    drawStat("NIVEL", String(level).padStart(2, "0"), 192, COLORS.hud);
-    drawStat("VIDAS", "", 296, COLORS.body);
+    drawStat("PUNTOS", String(score), 16, palette.hud);
+    drawStat("NIVEL", String(level).padStart(2, "0"), 192, palette.hud);
+    drawStat("VIDAS", "", 296, palette.body);
     // Un cuadro suelto por vida, para que se cuenten de un vistazo
     for (let i = 0; i < lives; i++) ctx.fillRect(296 + i * 20, 27, 13, 13);
-    drawStat("LONGITUD", String(snake.body.length), 420, COLORS.hud);
+    drawStat("LONGITUD", String(snake.body.length), 420, palette.hud);
     const size = moltSize(snake);
     drawStat(
       "MUDA",
       size ? `+${moltPoints(size)}` : "—",
       552,
-      size ? COLORS.remains : COLORS.hudDim,
+      size ? palette.remains : palette.hudDim,
     );
   }
 
   function drawMuted() {
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = COLORS.hudDim;
+    ctx.fillStyle = palette.hudDim;
     ctx.font = "12px monospace";
     ctx.fillText("SONIDO OFF", WIDTH - 16, 30);
   }
 
   function drawGameOver() {
-    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.fillStyle = palette.overlay;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = COLORS.hud;
+    ctx.fillStyle = palette.hud;
     ctx.font = "bold 46px monospace";
     ctx.fillText("GAME OVER", WIDTH / 2, HEIGHT / 2 - 18);
     ctx.font = "18px monospace";
-    ctx.fillStyle = COLORS.hudDim;
+    ctx.fillStyle = palette.hudDim;
     ctx.fillText(
       `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`,
       WIDTH / 2,
@@ -422,7 +453,7 @@ export function createSnakeEngine(
   }
 
   function draw() {
-    ctx.fillStyle = COLORS.background;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     drawBorder();
     drawRemains();
@@ -436,6 +467,13 @@ export function createSnakeEngine(
     if (state === "gameover") drawGameOver();
     // Encima de todo, para que se vea también al terminar
     if (muted) drawMuted();
+    if (palette.scanlines) drawScanlines();
+  }
+
+  /** Líneas horizontales de monitor antiguo. */
+  function drawScanlines() {
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    for (let y = 0; y < HEIGHT; y += 3) ctx.fillRect(0, y, WIDTH, 1);
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -530,6 +568,10 @@ export function createSnakeEngine(
       paused = false;
       if (audio) wakeAudio();
       gameOver();
+    },
+
+    setSkin(skin) {
+      palette = SNAKE_SKINS[skin];
     },
 
     destroy() {
