@@ -498,21 +498,18 @@ export function createSnakeEngine(
     return target instanceof Element && target.closest(INTERACTIVE) !== null;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // Con el foco en un campo o botón, la tecla actúa sobre él
-    if (isInteractive(e.target)) return;
-    // Los atajos del navegador no son jugadas
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+  /** Reglas de una tecla, compartidas por el teclado y por `input`. */
+  function handleKey(code: string, down: boolean, repeat: boolean) {
+    // Esta tecla solo actúa al pulsar: soltar no hace nada
+    if (!down) return;
     wakeAudio();
 
-    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
-
-    if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+    if ((code === "KeyP" || code === "Escape") && !repeat) {
       if (state === "playing") callbacks.onPauseToggle();
       return;
     }
 
-    if (e.code === "KeyM" && !e.repeat) {
+    if (code === "KeyM" && !repeat) {
       toggleMute();
       return;
     }
@@ -524,16 +521,25 @@ export function createSnakeEngine(
         state === "ready" ||
         performance.now() - gameOverAt >= GAMEOVER_RESTART_DELAY;
       // Este Espacio solo empieza: no muda
-      if (e.code === "Space" && !e.repeat && canStart) startGame();
+      if (code === "Space" && !repeat && canStart) startGame();
       return;
     }
 
-    if (Object.hasOwn(DIRECTION_KEYS, e.code)) {
-      queueTurn(snake, DIRECTION_KEYS[e.code]);
-    } else if (e.code === "Space" && !e.repeat) {
+    if (Object.hasOwn(DIRECTION_KEYS, code)) {
+      queueTurn(snake, DIRECTION_KEYS[code]);
+    } else if (code === "Space" && !repeat) {
       shed();
       emitStats();
     }
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Con el foco en un campo o botón, la tecla actúa sobre él
+    if (isInteractive(e.target)) return;
+    // Los atajos del navegador no son jugadas
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
+    handleKey(e.code, true, e.repeat);
   }
 
   /** Los giros pendientes no sobreviven a una pausa ni a perder el foco. */
@@ -554,6 +560,11 @@ export function createSnakeEngine(
 
   return {
     start: startGame,
+
+    // Botones táctiles: no pasan por el foco ni por `INTERACTIVE`
+    input(key, down) {
+      handleKey(key, down, false);
+    },
 
     setPaused(value) {
       paused = value;

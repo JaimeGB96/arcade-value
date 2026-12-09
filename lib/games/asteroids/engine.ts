@@ -368,24 +368,24 @@ export function createAsteroidsEngine(
     return target instanceof Element && target.closest(INTERACTIVE) !== null;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // Con el foco en un campo o botón, la tecla actúa sobre él
-    if (isInteractive(e.target)) return;
+  /** Reglas de una tecla, compartidas por el teclado y por `input`. */
+  function handleKey(code: string, down: boolean, repeat: boolean) {
+    if (!down) {
+      keys[code] = false;
+      return;
+    }
 
-    const inGame = state !== "gameover";
-    if (inGame && GAME_KEYS.has(e.code)) e.preventDefault();
-
-    if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+    if ((code === "KeyP" || code === "Escape") && !repeat) {
       if (state === "playing" || state === "dead") callbacks.onPauseToggle();
       return;
     }
 
     if (paused) return;
 
-    if (e.code === "Space" && !e.repeat) {
+    if (code === "Space" && !repeat) {
       if (state === "ready") {
         startGame();
-        keys[e.code] = true; // sin disparar: no se marca justPressed
+        keys[code] = true; // sin disparar: no se marca justPressed
         return;
       }
       if (
@@ -393,17 +393,24 @@ export function createAsteroidsEngine(
         performance.now() - gameOverAt >= GAMEOVER_RESTART_DELAY
       ) {
         startGame();
-        keys[e.code] = true;
+        keys[code] = true;
         return;
       }
     }
 
-    if (!keys[e.code]) justPressed[e.code] = true;
-    keys[e.code] = true;
+    if (!keys[code]) justPressed[code] = true;
+    keys[code] = true;
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Con el foco en un campo o botón, la tecla actúa sobre él
+    if (isInteractive(e.target)) return;
+    if (state !== "gameover" && GAME_KEYS.has(e.code)) e.preventDefault();
+    handleKey(e.code, true, e.repeat);
   }
 
   function onKeyUp(e: KeyboardEvent) {
-    keys[e.code] = false;
+    handleKey(e.code, false, false);
   }
 
   window.addEventListener("keydown", onKeyDown);
@@ -422,6 +429,11 @@ export function createAsteroidsEngine(
 
     setSkin(skin) {
       palette = ASTEROIDS_SKINS[skin];
+    },
+
+    // Botones táctiles: no pasan por el foco ni por `INTERACTIVE`
+    input(key, down) {
+      handleKey(key, down, false);
     },
 
     setPaused(value) {

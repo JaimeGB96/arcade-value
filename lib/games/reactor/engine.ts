@@ -762,22 +762,22 @@ export function createReactorEngine(
     return target instanceof Element && target.closest(INTERACTIVE) !== null;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // Con el foco en un campo o botón, la tecla actúa sobre él
-    if (isInteractive(e.target)) return;
-    // Los atajos del navegador no son jugadas
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+  /** Reglas de una tecla, compartidas por el teclado y por `input`. */
+  function handleKey(code: string, down: boolean, repeat: boolean) {
+    if (!down) {
+      if (code === "ArrowLeft") leftHeld = false;
+      else if (code === "ArrowRight") rightHeld = false;
+      return;
+    }
     wakeAudio();
 
-    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
-
-    if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+    if ((code === "KeyP" || code === "Escape") && !repeat) {
       if (state === "playing" || state === "clearing")
         callbacks.onPauseToggle();
       return;
     }
 
-    if (e.code === "KeyM" && !e.repeat) {
+    if (code === "KeyM" && !repeat) {
       toggleMute();
       return;
     }
@@ -789,21 +789,29 @@ export function createReactorEngine(
         state === "ready" ||
         performance.now() - gameOverAt >= GAMEOVER_RESTART_DELAY;
       // Este Espacio solo empieza: la pelota sigue pegada
-      if (e.code === "Space" && !e.repeat && canStart) startGame();
+      if (code === "Space" && !repeat && canStart) startGame();
       return;
     }
 
-    if (e.code === "ArrowLeft") leftHeld = true;
-    else if (e.code === "ArrowRight") rightHeld = true;
-    else if (e.code === "Space" && !e.repeat && state === "playing" && stuck) {
+    if (code === "ArrowLeft") leftHeld = true;
+    else if (code === "ArrowRight") rightHeld = true;
+    else if (code === "Space" && !repeat && state === "playing" && stuck) {
       stickToPaddle(ball, paddle);
       stuck = false;
     }
   }
 
+  function onKeyDown(e: KeyboardEvent) {
+    // Con el foco en un campo o botón, la tecla actúa sobre él
+    if (isInteractive(e.target)) return;
+    // Los atajos del navegador no son jugadas
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state !== "gameover" && SCROLL_KEYS.has(e.code)) e.preventDefault();
+    handleKey(e.code, true, e.repeat);
+  }
+
   function onKeyUp(e: KeyboardEvent) {
-    if (e.code === "ArrowLeft") leftHeld = false;
-    else if (e.code === "ArrowRight") rightHeld = false;
+    handleKey(e.code, false, false);
   }
 
   function releaseKeys() {
@@ -829,6 +837,11 @@ export function createReactorEngine(
 
     setSkin(skin) {
       palette = REACTOR_SKINS[skin];
+    },
+
+    // Botones táctiles: no pasan por el foco ni por `INTERACTIVE`
+    input(key, down) {
+      handleKey(key, down, false);
     },
 
     setPaused(value) {

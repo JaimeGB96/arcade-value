@@ -1,20 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Fragment,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import { REAL_GAMES } from "@/components/games/registry";
 import { useSession } from "@/components/SessionProvider";
+import { TouchControls } from "@/components/TouchControls";
 import type { Game } from "@/lib/data";
-import type { GameHandle, GameStats, Phase } from "@/lib/games/types";
+import type { GameHandle, GameKey, GameStats, Phase } from "@/lib/games/types";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+// Misma consulta que usa el CSS para mostrar los controles táctiles
+const TOUCH_QUERY = "(hover: none) and (pointer: coarse)";
 
 // En las partidas simuladas las vidas no bajan; en el juego real las manda el motor.
 const START: GameStats = { score: 0, lives: 3, level: 1 };
@@ -145,6 +143,20 @@ export function GamePlayer({ game }: { game: Game }) {
   );
 
   const idle = real && phase === "ready"; // sin partida: nada que pausar ni terminar
+  // Los botones táctiles solo actúan con la partida en marcha
+  const touchDisabled = phase !== "playing" || paused || over;
+
+  const sendInput = (key: GameKey, down: boolean) =>
+    gameRef.current?.input(key, down);
+
+  // Solo en táctil: tocar la pantalla de inicio empieza la partida. Se manda
+  // Espacio (pulsar y soltar) en vez de `start()` para que el motor cree el
+  // audio con este gesto y la partida empiece sin ejecutar ninguna acción.
+  const startByTouch = () => {
+    if (!window.matchMedia(TOUCH_QUERY).matches) return;
+    sendInput("Space", true);
+    sendInput("Space", false);
+  };
 
   return (
     <div className="av-player fade-in">
@@ -215,18 +227,19 @@ export function GamePlayer({ game }: { game: Game }) {
               <div className="player-ship" />
             </div>
           )}
-          {real && (
-            <div className="touch-notice" role="note">
-              NECESITAS UN TECLADO PARA JUGAR
-            </div>
-          )}
           {entry && idle && (
-            <div className="crt-content z-[5] bg-[rgba(0,0,0,0.6)]">
+            <div
+              className="crt-content z-[5] bg-[rgba(0,0,0,0.6)]"
+              onClick={startByTouch}
+            >
               <div>
                 <div className="pixel neon-cyan text-[22px]">
-                  PULSA ESPACIO PARA JUGAR
+                  <span className="fine-only">PULSA ESPACIO PARA JUGAR</span>
+                  <span className="touch-only">
+                    TOCA LA PANTALLA PARA JUGAR
+                  </span>
                 </div>
-                <dl className="mono mx-auto mt-5 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px] tracking-[0.16em] text-ink-dim">
+                <dl className="fine-only mono mx-auto mt-5 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px] tracking-[0.16em] text-ink-dim">
                   {entry.controls.map(([keys, action]) => (
                     <Fragment key={keys}>
                       <dt className="text-ink">{keys}</dt>
@@ -250,6 +263,13 @@ export function GamePlayer({ game }: { game: Game }) {
             </div>
           )}
         </div>
+        {entry && (
+          <TouchControls
+            layout={entry.touch}
+            disabled={touchDisabled}
+            onInput={sendInput}
+          />
+        )}
         <div className="crt-bottom">
           <span className="led">SEÑAL OK</span>
           <span>{game.title} · CRT-83 · 60 HZ</span>
