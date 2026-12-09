@@ -17,4 +17,17 @@ export type GameEngine = {
   destroy: () => void; // cancela el bucle y quita los listeners
 };
 
+// Skins (temas visuales). Solo cambian lo que se dibuja, nunca reglas ni puntuación.
+export type Skin = "clasico" | "neon" | "retro";
+
+export const DEFAULT_SKIN: Skin = "clasico";
+
+export const SKIN_OPTIONS: { id: Skin; label: string }[] = [
+  { id: "clasico", label: "CLÁSICO" },
+  { id: "neon", label: "NEÓN" },
+  { id: "retro", label: "RETRO" },
+];
+
+export type SkinOptions = { skin?: Skin };
+
 export type GameHandle = Pick<GameEngine, "start" | "setPaused" | "end">;

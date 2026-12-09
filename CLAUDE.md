@@ -18,7 +18,7 @@ What works today:
 | `/acceso`            | Sign in / sign up screen. **Fake**: in-memory session (`SessionProvider`) |
 | `/acerca`            | About page with a contact form that sends real email through Resend       |
 
-The catalog has 11 games. Four are real (`playable = true`): `asteroides`, `cortocircuito`, `reactor`, `snake`. The rest are simulated (the score goes up by itself and nothing is saved).
+The `games` table has 11 rows, but the app only shows the four real ones (`playable = true`): `asteroides`, `cortocircuito`, `reactor`, `snake`. `lib/db/games.ts` filters on `playable`, so the other seven (simulated: the score goes up by itself and nothing is saved) stay in the database but are hidden from every screen, and their `/juegos/[id]` routes return 404.
 
 Para la lista de juegos, revisa también `references/templates/juegos-implementados.md` (copia de la tabla `games` de Supabase).
 
@@ -29,6 +29,12 @@ Not built yet: real authentication (no Supabase Auth, no `proxy.ts`; the Google/
 Every feature starts as a spec in `specs/NN-slug.md` (01–09 so far); read the relevant ones before changing a feature. Skills `/spec` and `/spec-impl` come from `Klerith/fernando-skills` (`npx skills@latest add Klerith/fernando-skills`). No code is written until the spec is approved (`Estado: Aprobado`), and each spec is implemented on its own `spec-NN-slug` branch (`specs/.spec-config.yml`), merged by pull request.
 
 New games use the project skill `/nuevo-juego` (`.claude/skills/nuevo-juego/`), which holds the engine contract, integration steps, migration template and acceptance checklist.
+
+## Agents
+
+`game-planner` (`.claude/agents/game-planner.md`) decides which game fits the platform next. It records every suggestion in `references/sugerencias-por-hacer.md` and keeps its memory in `.claude/agent-memory/game-planner/`. It writes no specs or code: take the chosen idea to `/nuevo-juego`.
+
+`game-jam` (`.claude/agents/game-jam.md`) takes a theme, designs one game and writes at least two alternative specs (`Estado: Borrador`) in `specs/game-jam/<game-id>/`. Copy the chosen one to `specs/NN-juego-<id>.md` and approve it before implementing.
 
 ## Skills
 
@@ -76,6 +82,8 @@ With `cacheComponents`, navigating away hides a page without unmounting it. Clie
 
 `GamePlayer` looks up `REAL_GAMES[game.id]` in the registry; without an entry it simulates the match. Each engine exports `create<Name>Engine(canvas, callbacks): GameEngine`, reports `score`/`lives`/`level` and phase through callbacks, and React decides the pause. To add a game: engine, canvas component, registry entry, CSS cover and canvas class, and a migration. Do not add per-id conditionals to `GamePlayer`.
 
+Skins: `clasico` (default), `neon` and `retro`. The `Skin` type and `DEFAULT_SKIN` live in `lib/games/types.ts`; each game has its palettes in `lib/games/<game>/skins.ts` (the Asteroids folder is `asteroids`), its engine takes `{ skin }` and exposes `setSkin`, and its canvas component renders the `.skin-picker` selector. Done so far: `reactor`, `asteroides`, `snake`; `cortocircuito` is missing. The `skin-designer` agent adds them directly, without a spec, and records them in `references/juegos-con-temas.md`.
+
 Games must be original: genre mechanics are fine, recreating a specific existing game (name, art, sounds, levels) is not.
 
 ### Data (Supabase)
@@ -87,7 +95,7 @@ Games must be original: genre mechanics are fine, recreating a specific existing
 
 ## References
 
-`references/` is read-only material: never import from it or modify it.
+`references/` is read-only material: never import from it or modify it. The one exception is `references/sugerencias-por-hacer.md`, maintained by the `game-planner` agent.
 
 - `references/templates/` — static prototype (`Arcade Vault.html`, JSX, `styles.css`, and `home-about/`), the visual/functional reference for the screens.
 - `references/started-games/` — standalone vanilla JS games used as technical examples.

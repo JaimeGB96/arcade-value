@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import { createSnakeEngine } from "@/lib/games/snake/engine";
-import type { GameCallbacks, GameEngine, GameHandle } from "@/lib/games/types";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import { createSnakeEngine, type SnakeEngine } from "@/lib/games/snake/engine";
+import {
+  DEFAULT_SKIN,
+  SKIN_OPTIONS,
+  type GameCallbacks,
+  type GameHandle,
+  type Skin,
+} from "@/lib/games/types";
 
 type Props = GameCallbacks & {
   ref?: Ref<GameHandle>;
@@ -13,7 +25,9 @@ type Props = GameCallbacks & {
 // estricto los efectos se ejecutan dos veces, así no queda bucle ni audio vivo.
 export function SnakeGame({ ref, onStats, onPhase, onPauseToggle }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<GameEngine | null>(null);
+  const [skin, setSkin] = useState<Skin>(DEFAULT_SKIN);
+  const skinRef = useRef<Skin>(skin);
+  const engineRef = useRef<SnakeEngine | null>(null);
 
   // El motor se crea una sola vez; los callbacks se leen siempre frescos.
   const callbacksRef = useRef<GameCallbacks>({
@@ -28,17 +42,27 @@ export function SnakeGame({ ref, onStats, onPhase, onPauseToggle }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const engine = createSnakeEngine(canvas, {
-      onStats: (stats) => callbacksRef.current.onStats(stats),
-      onPhase: (phase) => callbacksRef.current.onPhase(phase),
-      onPauseToggle: () => callbacksRef.current.onPauseToggle(),
-    });
+    const engine = createSnakeEngine(
+      canvas,
+      {
+        onStats: (stats) => callbacksRef.current.onStats(stats),
+        onPhase: (phase) => callbacksRef.current.onPhase(phase),
+        onPauseToggle: () => callbacksRef.current.onPauseToggle(),
+      },
+      { skin: skinRef.current },
+    );
     engineRef.current = engine;
     return () => {
       engine.destroy();
       engineRef.current = null;
     };
   }, []);
+
+  // La skin se cambia en caliente, sin reiniciar la partida
+  useEffect(() => {
+    skinRef.current = skin;
+    engineRef.current?.setSkin(skin);
+  }, [skin]);
 
   useImperativeHandle(
     ref,
@@ -51,11 +75,29 @@ export function SnakeGame({ ref, onStats, onPhase, onPauseToggle }: Props) {
   );
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="snake-canvas"
-      role="img"
-      aria-label="Juego Snake"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        className="snake-canvas"
+        role="img"
+        aria-label="Juego Snake"
+      />
+      {/* Sin foco de teclado ni de ratón: Espacio y flechas siguen siendo del juego */}
+      <div className="skin-picker" role="group" aria-label="Skin">
+        {SKIN_OPTIONS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            tabIndex={-1}
+            className={`skin-chip${skin === id ? " active" : ""}`}
+            aria-pressed={skin === id}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSkin(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

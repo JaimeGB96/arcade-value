@@ -1,6 +1,8 @@
 // Entidades del juego Asteroides, portadas de references/started-games/02-asteroids/game.js.
 // Sin React y sin estado global: cada entidad se dibuja en el contexto que recibe.
 
+import type { AsteroidsPalette } from "./skins";
+
 export const W = 800;
 export const H = 600;
 
@@ -59,11 +61,25 @@ export class Bullet {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    ctx.fillStyle = COLORS.yellow;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
+  draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
+    ctx.save();
+    ctx.fillStyle = pal.bullet;
+    ctx.shadowColor = pal.bullet;
+    ctx.shadowBlur = pal.glow;
+    if (pal.blocky) {
+      const s = this.radius * 2 + 1;
+      ctx.fillRect(
+        Math.round(this.x - s / 2),
+        Math.round(this.y - s / 2),
+        s,
+        s,
+      );
+    } else {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 }
 
@@ -120,13 +136,15 @@ export class Asteroid {
     ];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = COLORS.magenta;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
+    ctx.strokeStyle = pal.asteroid;
+    ctx.shadowColor = pal.asteroid;
+    ctx.shadowBlur = pal.glow;
+    ctx.lineWidth = 1.5 * pal.lineScale;
+    ctx.lineJoin = pal.blocky ? "miter" : "round";
     ctx.beginPath();
     ctx.moveTo(this.verts[0][0], this.verts[0][1]);
     for (let i = 1; i < this.verts.length; i++)
@@ -164,22 +182,26 @@ export class PowerUp {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
     ctx.save();
+    ctx.shadowColor = pal.powerUp;
+    ctx.shadowBlur = pal.glow;
+    ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = COLORS.green;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = pal.powerUp;
+    ctx.lineWidth = 2 * pal.lineScale;
     const r = this.radius * pulse;
     ctx.strokeRect(-r, -r, r * 2, r * 2);
     ctx.restore();
-    ctx.fillStyle = COLORS.green;
+    ctx.fillStyle = pal.powerUp;
     ctx.font = "bold 12px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("3x", this.x, this.y);
+    ctx.restore();
   }
 }
 
@@ -254,7 +276,7 @@ export class Ship {
     return [new Bullet(ox, oy, this.angle)];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -263,9 +285,11 @@ export class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = COLORS.cyan;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
+    ctx.strokeStyle = pal.ship;
+    ctx.shadowColor = pal.ship;
+    ctx.shadowBlur = pal.glow;
+    ctx.lineWidth = 1.5 * pal.lineScale;
+    ctx.lineJoin = pal.blocky ? "miter" : "round";
 
     // Silueta clásica: triángulo con muesca trasera
     ctx.beginPath();
@@ -282,7 +306,8 @@ export class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8, 4);
-      ctx.strokeStyle = COLORS.yellow;
+      ctx.strokeStyle = pal.flame;
+      ctx.shadowColor = pal.flame;
       ctx.stroke();
     }
 
@@ -318,13 +343,23 @@ export class Particle {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
     const alpha = this.ttl / this.life;
-    ctx.strokeStyle = `rgba(0,245,255,${alpha.toFixed(2)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
-    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = Number(alpha.toFixed(2));
+    if (pal.blocky) {
+      ctx.fillStyle = pal.hud;
+      ctx.fillRect(Math.round(this.x), Math.round(this.y), 3, 3);
+    } else {
+      ctx.strokeStyle = pal.hud;
+      ctx.shadowColor = pal.hud;
+      ctx.shadowBlur = pal.glow;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }

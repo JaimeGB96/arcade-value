@@ -1,0 +1,1 @@
+- [Sesiones y criterios](sesiones.md) — id propuestos por sesión, respuesta del usuario y criterios aprendidos

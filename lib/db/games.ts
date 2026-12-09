@@ -1,4 +1,6 @@
 // Lectura del catálogo de juegos desde Supabase, con caché.
+// Solo se exponen los juegos implementados por completo (`playable = true`);
+// los simulados siguen en la base de datos pero no se muestran en la app.
 
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -44,7 +46,11 @@ export async function getGames(): Promise<Game[]> {
 
   const supabase = createPublicClient();
   const [games, stats] = await Promise.all([
-    supabase.from("games").select(GAME_COLUMNS).order("position"),
+    supabase
+      .from("games")
+      .select(GAME_COLUMNS)
+      .eq("playable", true)
+      .order("position"),
     supabase.from("game_stats").select("game_id, best, plays"),
   ]);
   if (games.error) throw new Error(`getGames: ${games.error.message}`);
@@ -67,7 +73,12 @@ export async function getGame(id: string): Promise<Game | null> {
 
   const supabase = createPublicClient();
   const [game, stats] = await Promise.all([
-    supabase.from("games").select(GAME_COLUMNS).eq("id", id).maybeSingle(),
+    supabase
+      .from("games")
+      .select(GAME_COLUMNS)
+      .eq("id", id)
+      .eq("playable", true)
+      .maybeSingle(),
     supabase
       .from("game_stats")
       .select("best, plays")
