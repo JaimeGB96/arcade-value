@@ -1174,6 +1174,72 @@
     filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.5));
   }
 
+  /* El salto sobre la corriente: bocas arriba, tronco, mediana y asfalto.
+     La rana y el coche escalan con la portada (--u). */
+  .cover-frogger {
+    container-type: size;
+    background:
+      /* bordes dorados de las bocas */
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 5%,
+          #062912 5% 15%,
+          transparent 15% 20%
+        )
+        0 0 / 100% 16% no-repeat,
+      /* río, mediana y carretera */
+        linear-gradient(
+          #1f7a3a 0 16%,
+          #04174a 16% 52%,
+          #0b3d1e 52% 64%,
+          #000 64%
+        );
+  }
+  .cover-frogger::before,
+  .cover-frogger::after {
+    --u: min(1cqw, 1.8cqh);
+    content: "";
+    position: absolute;
+  }
+  /* Dos troncos y, abajo, un coche */
+  .cover-frogger::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse at center, #b98752 0 60%, transparent 63%) 40%
+        29% / 3% 11% no-repeat,
+      linear-gradient(#7a4a22 0 0) 8% 29% / 36% 11% no-repeat,
+      linear-gradient(#7a4a22 0 0) 92% 45% / 28% 11% no-repeat,
+      linear-gradient(var(--magenta) 0 0) 78% 86% / 22% 13% no-repeat,
+      repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.25) 0 6%,
+          transparent 6% 12%
+        )
+        0 76% / 100% 2px no-repeat;
+  }
+  /* La rana, de frente al río: ojos, cuerpo y patas estiradas */
+  .cover-frogger::after {
+    left: 50%;
+    top: 55%;
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 22);
+    translate: -50% -50%;
+    background:
+      radial-gradient(circle, #000 0 28%, #fff 32% 68%, transparent 72%) 25%
+        8% / 32% 29% no-repeat,
+      radial-gradient(circle, #000 0 28%, #fff 32% 68%, transparent 72%) 75%
+        8% / 32% 29% no-repeat,
+      radial-gradient(ellipse, var(--green) 0 68%, transparent 71%) 50% 45% /
+        68% 72% no-repeat,
+      linear-gradient(#15993c 0 0) 0 38% / 30% 11% no-repeat,
+      linear-gradient(#15993c 0 0) 100% 38% / 30% 11% no-repeat,
+      linear-gradient(#15993c 0 0) 4% 100% / 18% 38% no-repeat,
+      linear-gradient(#15993c 0 0) 96% 100% / 18% 38% no-repeat,
+      linear-gradient(#15993c 0 0) 12% 70% / 30% 11% no-repeat,
+      linear-gradient(#15993c 0 0) 88% 70% / 30% 11% no-repeat;
+    filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.6));
+  }
+
   .cover-duelo {
     background: #0a0a18;
   }
@@ -1452,6 +1518,19 @@
     height: 100%;
   }
 
+  /* El tablero de Frogger es 640 × 560: se centra en la pantalla 4:3. La fila
+     de salida es jugable de lado a lado, así que debajo queda una franja para
+     el selector de skin y nunca tapa a la rana */
+  .frogger-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: calc(100% - 32px);
+    object-fit: contain;
+  }
+
   /* Selector de skin superpuesto al canvas */
   .skin-picker {
     position: absolute;
@@ -1625,6 +1704,53 @@
     .touch-btn:focus-visible {
       outline: 2px solid var(--yellow);
       outline-offset: 2px;
+    }
+  }
+  /* Frogger en un móvil en vertical: el tablero (640 × 560) es casi cuadrado y
+     en la pantalla 4:3 quedaba diminuto. La pantalla crece hasta el alto del
+     tablero más la franja de skins, y se recortan márgenes y HUD para que
+     tablero y controles sigan cabiendo a la vez */
+  @media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+    .av-player:has(.frogger-canvas) {
+      margin-top: 10px;
+      padding-inline: 12px;
+    }
+    .av-player:has(.frogger-canvas) .player-hud {
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+    }
+    /* Las cuatro cifras en una fila (`!important` gana a `gap-6`) */
+    .av-player:has(.frogger-canvas) .player-hud > div:first-child {
+      gap: 8px 16px !important;
+    }
+    .av-player:has(.frogger-canvas) .hud-stat .v {
+      font-size: 12px;
+    }
+    .av-player:has(.frogger-canvas) .crt {
+      padding: 12px;
+    }
+    /* El tablero llega a los bordes: esquinas casi rectas para no recortar
+       la puntuación ni las vidas */
+    .crt-screen:has(.frogger-canvas) {
+      aspect-ratio: auto;
+      border-radius: 4px;
+    }
+    .crt-screen .frogger-canvas {
+      position: static;
+      height: auto;
+      aspect-ratio: 8 / 7;
+      margin-bottom: 32px;
+    }
+    .crt-screen:has(.frogger-canvas) ~ .touch-controls {
+      margin-top: 12px;
+    }
+  }
+  /* La franja de skins es suya: en táctil se puede elegir también desde la
+     pantalla de inicio, sin que el toque empiece la partida */
+  @media (hover: none) and (pointer: coarse) {
+    .crt-screen:has(.frogger-canvas) .skin-picker {
+      z-index: 6;
     }
   }
   .crt-bottom {

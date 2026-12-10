@@ -9,5 +9,6 @@ Skins obligatorias: `clasico` (por defecto), `neon`, `retro`.
 | Reactor (`reactor`)       | jugable | ✅        | ✅     | ✅      | Sí (`clasico`)   | 2026-12-09      |
 | Asteroides (`asteroides`) | jugable | ✅        | ✅     | ✅      | Sí (`clasico`)   | 2026-12-09      |
 | Snake (`snake`)           | jugable | ✅        | ✅     | ✅      | Sí (`clasico`)   | 2026-12-09      |
+| Frogger (`frogger`)       | jugable | ✅        | ✅     | ✅      | Sí (`clasico`)   | 2026-12-10      |
 
-_Solo Reactor, Asteroides y Snake tienen skins (verificado en `lib/games/reactor/skins.ts`, `lib/games/asteroids/skins.ts` y `lib/games/snake/skins.ts`). El mecanismo común (tipo `Skin` en `lib/games/types.ts`) existe, pero los otros juegos aún no lo usan (el `skin` de `lib/games/snake/engine.ts` es la piel de la mecánica de muda, no un tema visual). Verificado con lint y build; no probado en navegador._
+_Reactor, Asteroides, Snake y Frogger tienen skins (verificado en `lib/games/reactor/skins.ts`, `lib/games/asteroids/skins.ts`, `lib/games/snake/skins.ts` y `lib/games/frogger/skins.ts`). El mecanismo común es el tipo `Skin` de `lib/games/types.ts` (el `skin` de `lib/games/snake/engine.ts` incluye además la piel de la mecánica de muda, que no es un tema visual). Reactor, Asteroides y Snake: verificados con lint y build, no probados en navegador. Frogger: verificado con lint, build y Chrome sin interfaz a 1280 px y 390 px (emulado)._
