@@ -1,6 +1,6 @@
 # SPEC 10 — Controles táctiles para móvil
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 07, SPEC 08, SPEC 09
 > **Fecha:** 2026-12-09
 > **Objetivo:** Poder jugar ASTEROIDES, CORTOCIRCUITO, REACTOR y SNAKE en un móvil con pantalla táctil, mediante botones en pantalla bajo el canvas que solo aparecen en dispositivos táctiles.
