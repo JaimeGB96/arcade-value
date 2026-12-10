@@ -4,6 +4,7 @@ import type { ComponentType, Ref } from "react";
 import type { GameCallbacks, GameHandle, GameKey } from "@/lib/games/types";
 import { AsteroidsGame } from "./AsteroidsGame";
 import { CortocircuitoGame } from "./CortocircuitoGame";
+import { FroggerGame } from "./FroggerGame";
 import { ReactorGame } from "./ReactorGame";
 import { SnakeGame } from "./SnakeGame";
 
@@ -109,6 +110,22 @@ export const REAL_GAMES: Record<string, RealGame> = {
         { key: "ArrowRight", label: "→", aria: "Ir hacia la derecha" },
       ],
       actions: [{ key: "Space", label: "MUDAR", aria: "Mudar la piel" }],
+    },
+  },
+  frogger: {
+    Component: FroggerGame,
+    controls: [
+      ["← ↑ ↓ →", "SALTAR"],
+      ["P / ESC", "PAUSA"],
+    ],
+    touch: {
+      move: [
+        { key: "ArrowUp", label: "↑", aria: "Saltar hacia arriba" },
+        { key: "ArrowLeft", label: "←", aria: "Saltar a la izquierda" },
+        { key: "ArrowDown", label: "↓", aria: "Saltar hacia abajo" },
+        { key: "ArrowRight", label: "→", aria: "Saltar a la derecha" },
+      ],
+      actions: [],
     },
   },
 };

@@ -30,11 +30,15 @@ Every feature starts as a spec in `specs/NN-slug.md` (01–09 so far); read the 
 
 New games use the project skill `/nuevo-juego` (`.claude/skills/nuevo-juego/`), which holds the engine contract, integration steps, migration template and acceptance checklist.
 
+To implement an approved game spec use `/spec-impl-game <NN-slug>` (`.claude/skills/spec-impl-game/`): same flow as `/spec-impl`, then it runs the `skin-designer` agent and after it `mobile-porter` on that game.
+
 ## Agents
 
 `game-planner` (`.claude/agents/game-planner.md`) decides which game fits the platform next. It records every suggestion in `references/sugerencias-por-hacer.md` and keeps its memory in `.claude/agent-memory/game-planner/`. It writes no specs or code: take the chosen idea to `/nuevo-juego`.
 
 `game-jam` (`.claude/agents/game-jam.md`) takes a theme, designs one game and writes at least two alternative specs (`Estado: Borrador`) in `specs/game-jam/<game-id>/`. Copy the chosen one to `specs/NN-juego-<id>.md` and approve it before implementing.
+
+`mobile-porter` (`.claude/agents/mobile-porter.md`) checks that the playable games look and play well on a phone (layout and touch controls from spec 10) and fixes what fails directly, without a spec. It records each review in `references/juegos-moviles.md`.
 
 ## Skills
 
@@ -95,7 +99,7 @@ Games must be original: genre mechanics are fine, recreating a specific existing
 
 ## References
 
-`references/` is read-only material: never import from it or modify it. The one exception is `references/sugerencias-por-hacer.md`, maintained by the `game-planner` agent.
+`references/` is read-only material: never import from it or modify it. The exceptions are the files maintained by agents: `references/sugerencias-por-hacer.md` (`game-planner`), `references/juegos-con-temas.md` (`skin-designer`) and `references/juegos-moviles.md` (`mobile-porter`).
 
 - `references/templates/` — static prototype (`Arcade Vault.html`, JSX, `styles.css`, and `home-about/`), the visual/functional reference for the screens.
 - `references/started-games/` — standalone vanilla JS games used as technical examples.

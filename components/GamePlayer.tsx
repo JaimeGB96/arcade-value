@@ -255,9 +255,18 @@ export function GamePlayer({ game }: { game: Game }) {
               <div>
                 <div className="pixel neon-yellow text-[22px]">EN PAUSA</div>
                 <div className="mono mt-2.5 text-[11px] tracking-[0.16em] text-ink-dim">
-                  {real
-                    ? "PULSA P O ESC PARA CONTINUAR"
-                    : "PULSA REANUDAR PARA CONTINUAR"}
+                  {real ? (
+                    <>
+                      <span className="fine-only">
+                        PULSA P O ESC PARA CONTINUAR
+                      </span>
+                      <span className="touch-only">
+                        PULSA REANUDAR PARA CONTINUAR
+                      </span>
+                    </>
+                  ) : (
+                    "PULSA REANUDAR PARA CONTINUAR"
+                  )}
                 </div>
               </div>
             </div>
